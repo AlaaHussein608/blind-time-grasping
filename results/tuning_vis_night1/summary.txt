@@ -1,0 +1,44 @@
+candidates ranked by validation score (the 37 held-out cases x seeds 0,1,2)
+
+1. trial 14
+   params: w_vis=127.7, m_vis=0.001248, h_in=0.03482, dh=0.07889, gamma=2.865
+   search score 139.09   validation score 78.62   mean t_grasp 2.94 s
+   heldout: ok 81  placed 94  clean 93  of 111
+2. trial 15
+   params: w_vis=224.7, m_vis=0.002301, h_in=0.03332, dh=0.06081, gamma=2.761
+   search score 138.93   validation score 77.58   mean t_grasp 3.03 s
+   heldout: ok 80  placed 86  clean 95  of 111
+3. trial 31
+   params: w_vis=135.8, m_vis=0.0005731, h_in=0.03358, dh=0.04958, gamma=2.782
+   search score 141.04   validation score 77.51   mean t_grasp 3.12 s
+   heldout: ok 80  placed 87  clean 94  of 111
+4. trial 25
+   params: w_vis=106, m_vis=0.00177, h_in=0.02743, dh=0.1056, gamma=2.947
+   search score 138.91   validation score 76.61   mean t_grasp 3.03 s
+   heldout: ok 79  placed 91  clean 94  of 111
+5. trial 13
+   params: w_vis=242.1, m_vis=0.002381, h_in=0.03776, dh=0.06236, gamma=2.351
+   search score 143.83   validation score 75.83   mean t_grasp 2.78 s
+   heldout: ok 78  placed 89  clean 91  of 111
+6. vis (collision spheres, no selector term)
+   params: w_vis=50, m_vis=0.01, h_in=0.06, dh=0.06, gamma=0
+   search score nan   validation score 69.51   mean t_grasp 2.10 s
+   heldout: ok 71  placed 91  clean 84  of 111
+7. trial 0
+   params: w_vis=50, m_vis=0.01, h_in=0.06, dh=0.06, gamma=1
+   search score 127.82   validation score 69.48   mean t_grasp 2.13 s
+   heldout: ok 71  placed 89  clean 85  of 111
+8. baseline (DBPF)
+   params: none
+   search score nan   validation score 58.80   mean t_grasp 2.00 s
+   heldout: ok 60  placed 86  clean 72  of 111
+
+winner, ready to paste:
+  W_VIS = 127.7, GAMMA_VIS = 2.865, MPPI(m_vis=0.001248, h_in=0.03482, h_out=0.1137)
+
+parameter importance:
+  h_in   0.583
+  m_vis  0.209
+  dh     0.093
+  w_vis  0.061
+  gamma  0.054

@@ -1,0 +1,46 @@
+<mujoco model="panda_ball">
+  <!-- License: the visual, asset, light and floor settings follow scene.xml of the franka_emika_panda model in MuJoCo
+       Menagerie, Apache License 2.0 (see assets/LICENSE); not covered by the MIT License of this package.
+       Modified for this project: overhead camera, ball, ball contacts and home keyframe added. -->
+  <include file="panda.xml"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="120" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+      markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+    <!-- overhead RGB camera, must match vision.CAM_H, FOVY -->
+    <camera name="overhead" pos="0 0 3" fovy="49"/>
+    <!-- Step 0.4: ground only; link0 stands on it at z = 0 -->
+    <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+
+    <!-- Step 0.3: ball, R = 0.03 m (fits the 8 cm finger stroke), lane y = 0.50 m, moves along +x -->
+    <body name="ball" pos="-0.35 0.50 0.03">
+      <freejoint name="ball_free"/>
+      <geom name="ball_geom" type="sphere" size="0.03" mass="0.1"
+            friction="1 0.005 0.0001" solref="0.005 1" solmix="100" rgba="0.85 0.25 0.2 1"/>
+    </body>
+  </worldbody>
+
+  <contact>
+    <!-- Frictionless ball-floor contact: floor friction would slow the overridden ball
+         inside every step (23.7 mm drift over 10 s). Ball-finger friction is unchanged. -->
+    <exclude body1="world" body2="ball"/>
+    <pair geom1="ball_geom" geom2="floor" condim="1"/>
+  </contact>
+
+  <keyframe>
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 -0.7853 0.04 0.04  -0.35 0.50 0.03 1 0 0 0"
+      ctrl="0 0 0 -1.57079 0 1.57079 -0.7853 255"/>
+  </keyframe>
+</mujoco>

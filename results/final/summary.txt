@@ -1,0 +1,24 @@
+final comparison: 74 cases x seeds [3, 4, 5, 6, 7]
+
+                              constant speed     varying speed  rolling friction         turntable                   all
+baseline                      122/140 ( 87%)     37/45  ( 82%)     85/140 ( 61%)      5/45  ( 11%)   249/370 (67.3%, CI 62-72%)
+V1                            109/140 ( 78%)     37/45  ( 82%)     96/140 ( 69%)     29/45  ( 64%)   271/370 (73.2%, CI 69-77%)
+ungated line-of-sight cost      0/140 (  0%)      0/45  (  0%)      0/140 (  0%)      0/45  (  0%)   0/370 (0.0%, CI 0-1%)
+never-blind                   126/140 ( 90%)     45/45  (100%)    117/140 ( 84%)     37/45  ( 82%)   325/370 (87.8%, CI 84-91%)
+oracle                        130/140 ( 93%)     44/45  ( 98%)    128/140 ( 91%)     34/45  ( 76%)   336/370 (90.8%, CI 87-93%)
+
+baseline                   median blind 0.91 s   median e_trig   5.3 mm   no grasp 30   bumped 89   errors 1
+V1                         median blind 0.57 s   median e_trig   2.9 mm   no grasp 33   bumped 66   errors 4
+ungated line-of-sight cost median blind nan s   median e_trig   nan mm   no grasp 370   bumped 5   errors 0
+never-blind                median blind 0.06 s   median e_trig   1.0 mm   no grasp 15   bumped 31   errors 1
+oracle                     median blind nan s   median e_trig   0.0 mm   no grasp 16   bumped 19   errors 2
+
+paired (McNemar), all cases:
+  V1 vs baseline: fixed 63, broke 41, p = 0.039
+  ungated line-of-sight cost vs baseline: fixed 0, broke 249, p = 2.2e-75
+  V1 vs ungated line-of-sight cost: fixed 271, broke 0, p = 5.3e-82
+  never-blind vs V1: fixed 67, broke 13, p = 6.4e-10
+  oracle vs never-blind: fixed 22, broke 11, p = 0.08
+
+consistency: 'baseline' vs the final test 'baseline (DBPF)' on its 37 cases: 185/185 runs identical
+consistency: 'V1' vs the final test 'V1 (collision spheres, no selector term)' on its 37 cases: 185/185 runs identical

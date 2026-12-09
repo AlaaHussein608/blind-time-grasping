@@ -1,0 +1,22 @@
+blind-time sweep: see-through camera blind below TCP height h, baseline controller, seeds [3, 4, 5]
+
+CV filter
+  h 0.00 m   ok 76/111 (68%, CI 59-76%)   median blind 0.09 s   e_trig median   2.0 mm, <= delta in 89%   friction 68/84   turntable 8/27
+  h 0.03 m   ok 63/111 (57%, CI 47-66%)   median blind 0.54 s   e_trig median  11.1 mm, <= delta in 44%   friction 57/84   turntable 6/27
+  h 0.06 m   ok 60/111 (54%, CI 45-63%)   median blind 0.66 s   e_trig median  13.8 mm, <= delta in 34%   friction 58/84   turntable 2/27
+  h 0.10 m   ok 52/111 (47%, CI 38-56%)   median blind 0.77 s   e_trig median  15.7 mm, <= delta in 29%   friction 52/84   turntable 0/27
+  h 0.15 m   ok 43/111 (39%, CI 30-48%)   median blind 0.85 s   e_trig median  18.1 mm, <= delta in 27%   friction 43/84   turntable 0/27
+  h 0.25 m   ok 30/111 (27%, CI 20-36%)   median blind 0.99 s   e_trig median  23.9 mm, <= delta in 25%   friction 30/84   turntable 0/27
+  median e_trig reaches 10 mm at T_b = 0.48 s (medians per height, interpolated)
+  median e_trig reaches 10 mm at T_b = 0.61 s, 95% CI 0.47-0.78 (error-growth fit over all runs, rule_model.py, as results/paper_numbers.txt)
+
+IMM filter
+  h 0.00 m   ok 92/111 (83%, CI 75-89%)   median blind 0.05 s   e_trig median   1.1 mm, <= delta in 99%   friction 70/84   turntable 22/27
+  h 0.03 m   ok 88/111 (79%, CI 71-86%)   median blind 0.49 s   e_trig median   3.0 mm, <= delta in 88%   friction 68/84   turntable 20/27
+  h 0.06 m   ok 82/111 (74%, CI 65-81%)   median blind 0.63 s   e_trig median   4.3 mm, <= delta in 77%   friction 69/84   turntable 13/27
+  h 0.10 m   ok 83/111 (75%, CI 66-82%)   median blind 0.76 s   e_trig median   5.3 mm, <= delta in 70%   friction 68/84   turntable 15/27
+  h 0.15 m   ok 75/111 (68%, CI 58-76%)   median blind 0.86 s   e_trig median   6.3 mm, <= delta in 64%   friction 63/84   turntable 12/27
+  h 0.25 m   ok 57/111 (51%, CI 42-60%)   median blind 1.00 s   e_trig median  13.7 mm, <= delta in 42%   friction 52/84   turntable 5/27
+  median e_trig reaches 10 mm at T_b = 0.93 s (medians per height, interpolated)
+  median e_trig reaches 10 mm at T_b = 1.13 s, 95% CI 0.98-1.30 (error-growth fit over all runs, rule_model.py, as results/paper_numbers.txt)
+

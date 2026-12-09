@@ -1,0 +1,25 @@
+finger tolerance test: opening 70 mm (delta 5 mm) vs 80 mm (delta 10 mm, sweep/sweep.csv), seeds [3, 4, 5]
+
+CV filter          70 mm              80 mm
+  h 0.00 m  blind 0.07 s  e_trig  2.2 mm   ok  50/111 ( 45%)    76/111 ( 68%)
+  h 0.03 m  blind 0.53 s  e_trig 11.1 mm   ok  39/111 ( 35%)    63/111 ( 57%)
+  h 0.06 m  blind 0.67 s  e_trig 13.9 mm   ok  38/111 ( 34%)    60/111 ( 54%)
+  h 0.10 m  blind 0.77 s  e_trig 15.2 mm   ok  36/111 ( 32%)    52/111 ( 47%)
+  h 0.15 m  blind 0.85 s  e_trig 20.6 mm   ok  32/111 ( 29%)    43/111 ( 39%)
+  P3: median error crosses 5 mm at T_b = 0.22 s (medians per height, interpolated)
+      median error reaches 5 mm at T_b = 0.31 s, 95% CI 0.15-0.40 (error-growth fit over all runs, rule_model.py, as results/paper_numbers.txt)
+
+IMM filter          70 mm              80 mm
+  h 0.00 m  blind 0.09 s  e_trig  1.3 mm   ok  65/111 ( 59%)    92/111 ( 83%)
+  h 0.03 m  blind 0.49 s  e_trig  3.7 mm   ok  63/111 ( 57%)    88/111 ( 79%)
+  h 0.06 m  blind 0.63 s  e_trig  4.6 mm   ok  63/111 ( 57%)    82/111 ( 74%)
+  h 0.10 m  blind 0.77 s  e_trig  6.0 mm   ok  67/111 ( 60%)    83/111 ( 75%)
+  h 0.15 m  blind 0.86 s  e_trig  6.2 mm   ok  55/111 ( 50%)    75/111 ( 68%)
+  P3: median error crosses 5 mm at T_b = 0.67 s (medians per height, interpolated)
+      median error reaches 5 mm at T_b = 0.73 s, 95% CI 0.65-0.82 (error-growth fit over all runs, rule_model.py, as results/paper_numbers.txt)
+
+P1: success by estimate error at the trigger, all cells pooled
+  70 mm: 0-2.5 mm  86% (n 261)  2.5-5 mm  72% (n 173)  5-7.5 mm  59% (n 88)  7.5-10 mm  32% (n 87)  10-12.5 mm  30% (n 69)  12.5-15 mm  28% (n 58)  15-20 mm  35% (n 75)
+  70 mm: success falls through 65% at e = 5.1 mm
+  80 mm: 0-2.5 mm  97% (n 302)  2.5-5 mm  94% (n 180)  5-7.5 mm  90% (n 92)  7.5-10 mm  81% (n 57)  10-12.5 mm  46% (n 68)  12.5-15 mm  42% (n 60)  15-20 mm  36% (n 88)
+  80 mm: success falls through 65% at e = 9.9 mm

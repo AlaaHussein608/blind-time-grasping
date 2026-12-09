@@ -1,0 +1,41 @@
+ablation: the 37 paper cases x seeds [3, 4, 5, 6, 7]; V visibility cost, I IMM (- = CV), R REOBSERVE
+'- I R' = baseline of the final test, 'V I R' = V1
+
+- - -   ok 76/185 (41.1%, 95% CI 34-48%)   lifted 108   friction 75/140   turntable 1/45
+        no grasp 37   bumped 77   median blind 0.93 s   mean retries 4.61   errors 2
+        vs - I R: fixed 19, broke 33, McNemar p = 0.07
+        vs V I R: fixed 11, broke 60, McNemar p = 2.6e-09
+- - R   ok 78/185 (42.2%, 95% CI 35-49%)   lifted 112   friction 77/140   turntable 1/45
+        no grasp 38   bumped 75   median blind 0.93 s   mean retries 0.65   errors 3
+        vs - I R: fixed 19, broke 31, McNemar p = 0.12
+        vs V I R: fixed 12, broke 59, McNemar p = 1.3e-08
+- I -   ok 91/185 (49.2%, 95% CI 42-56%)   lifted 135   friction 87/140   turntable 4/45
+        no grasp 22   bumped 70   median blind 0.95 s   mean retries 3.68   errors 0
+        vs - I R: fixed 2, broke 1, McNemar p = 1
+        vs V I R: fixed 16, broke 50, McNemar p = 3.3e-05
+- I R   ok 90/185 (48.6%, 95% CI 42-56%)   lifted 136   friction 85/140   turntable 5/45
+        no grasp 23   bumped 70   median blind 0.95 s   mean retries 0.36   errors 1
+        vs V I R: fixed 16, broke 51, McNemar p = 2.2e-05
+V - -   ok 75/185 (40.5%, 95% CI 34-48%)   lifted 124   friction 72/140   turntable 3/45
+        no grasp 31   bumped 83   median blind 0.63 s   mean retries 2.51   errors 5
+        vs - I R: fixed 23, broke 38, McNemar p = 0.072
+        vs V I R: fixed 11, broke 61, McNemar p = 1.5e-09
+V - R   ok 76/185 (41.1%, 95% CI 34-48%)   lifted 127   friction 73/140   turntable 3/45
+        no grasp 31   bumped 82   median blind 0.63 s   mean retries 0.43   errors 5
+        vs - I R: fixed 24, broke 38, McNemar p = 0.098
+        vs V I R: fixed 11, broke 60, McNemar p = 2.6e-09
+V I -   ok 125/185 (67.6%, 95% CI 61-74%)   lifted 146   friction 96/140   turntable 29/45
+        no grasp 25   bumped 35   median blind 0.60 s   mean retries 1.98   errors 1
+        vs - I R: fixed 51, broke 16, McNemar p = 2.2e-05
+        vs V I R: fixed 0, broke 0, McNemar p = 1
+V I R   ok 125/185 (67.6%, 95% CI 61-74%)   lifted 147   friction 96/140   turntable 29/45
+        no grasp 25   bumped 35   median blind 0.60 s   mean retries 0.16   errors 1
+        vs - I R: fixed 51, broke 16, McNemar p = 2.2e-05
+
+main effects: each factor on vs off, paired over the 4 settings of the other two factors
+  V visibility cost        ok on 401 vs off 335 of 740   fixed 149, broke 83, McNemar p = 1.7e-05
+  I IMM filter (off: CV)   ok on 431 vs off 305 of 740   fixed 185, broke 59, McNemar p = 2.5e-16
+  R REOBSERVE              ok on 369 vs off 367 of 740   fixed 9, broke 7, McNemar p = 0.8
+
+consistency: '- I R' vs the final test 'baseline (DBPF)': 185/185 runs identical
+consistency: 'V I R' vs the final test 'V1 (collision spheres, no selector term)': 185/185 runs identical

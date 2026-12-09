@@ -1,0 +1,251 @@
+======================================================================================================================
+Setup (constants in the code; outline Sections 3, 3.1, 3.2, 5)
+======================================================================================================================
+  camera: 30 Hz, latency 40 ms, frame loss 5% long-run in bursts of mean 3 frames, centroid noise 0.3 px, frame accepted if the ball has >= 85% of its expected pixels, 3 m high
+  filters: measurement noise 1.8 mm, IMM switch probability 0.001, a filter is used once its velocity std < 0.02 m/s; calibration error only with run_grasp.py --calib-seed (never in tune_vis.run_one)
+  timing: physics 1 ms, control period 20 ms (50 Hz), MPPI K 400, H 30; target refresh T_SELECT 33.3 ms, on 20 ms ticks every 40 ms (25 Hz, not 30 Hz)
+  V1: line-of-sight weight 50 (run_grasp.W_VIS 50), margin 0.01 m, height gate 0.06-0.12 m
+  grasp: trigger within 1 cm and 0.02 m/s, close 0.2 s, confirmed if the width is within 5 mm of the ball diameter, out of reach beyond 0.72 m, lift 0.2 m; with REOBSERVE off a missed grasp still retries (straight to TRACK, run_grasp.REOBS)
+  balls: diameter 60 mm; varying speed 0.08 + 0.02 sin(2 pi t / 4 s) m/s, peak |a| 0.031 m/s^2; rolling mu_r 0.002-0.02 (deceleration 0.014-0.140 m/s^2), drawn from the seed for the paper cases, fixed per case for the fresh cases
+  finger tolerance delta = (opening - ball diameter) / 2: 80 mm -> 10 mm, 70 mm (delta.py) -> 5 mm; the controller's finger model stays at 40 mm per finger in the delta test
+  rule threshold 2 delta / T_b^2 (delta 10 mm, T_b 0.9 s): 0.0247 m/s^2
+
+======================================================================================================================
+7.1 Where the grasps are lost (final/final.csv): Fig. 1, Table 1, contribution 1, abstract
+======================================================================================================================
+  baseline                   ok 249/370 (67.3%, CI 62-72%)   lifted 311   per motion ok / lifted: constant speed 122/133 of 140   varying speed 37/42 of 45   rolling friction 85/102 of 140   turntable 5/34 of 45
+  V1                         ok 271/370 (73.2%, CI 69-77%)   lifted 323   per motion ok / lifted: constant speed 109/132 of 140   varying speed 37/44 of 45   rolling friction 96/107 of 140   turntable 29/40 of 45
+  ungated line-of-sight cost ok 0/370 (0.0%, CI 0-1%)   lifted 0   per motion ok / lifted: constant speed 0/0 of 140   varying speed 0/0 of 45   rolling friction 0/0 of 140   turntable 0/0 of 45
+  never-blind                ok 325/370 (87.8%, CI 84-91%)   lifted 355   per motion ok / lifted: constant speed 126/138 of 140   varying speed 45/45 of 45   rolling friction 117/129 of 140   turntable 37/43 of 45
+  oracle                     ok 336/370 (90.8%, CI 87-93%)   lifted 354   per motion ok / lifted: constant speed 130/140 of 140   varying speed 44/45 of 45   rolling friction 128/129 of 140   turntable 34/40 of 45
+  (constant speed and rolling friction each include 5 static balls: 25 of their 140 runs)
+  McNemar V1 vs baseline: fixed 63, broke 41, p = 0.039
+  McNemar never-blind vs V1: fixed 67, broke 13, p = 6.4e-10
+  McNemar oracle vs never-blind: fixed 22, broke 11, p = 0.08
+  McNemar oracle vs baseline: fixed 91, broke 4, p = 1.7e-22
+  grasps the baseline loses against the oracle: 87 of 370
+  case level, oracle - never-blind:  +3.0 pts [-1.4, +7.6], 74 cases (13 better, 6 worse); Wilcoxon p: zsplit 0.2, pratt 0.11, wilcox 0.15
+  case level, oracle - baseline: +23.5 pts [+15.9, +31.4], 74 cases (31 better, 2 worse); Wilcoxon p: zsplit 2e-06, pratt 3.2e-07, wilcox 1.5e-06
+  case level, never-blind - baseline: +20.5 pts [+13.5, +27.8], 74 cases (32 better, 5 worse); Wilcoxon p: zsplit 8.9e-06, pratt 2.8e-06, wilcox 2.3e-06
+  never-blind camera, blind time at the trigger: median 0.059 s as recorded over 355 runs; 166 values (47%) are below the 40 ms latency, i.e. predate the blind-time fix (README), which can only raise them:
+    the median blind time is at least 0.06 s; the 189 values >= 40 ms have a median of 0.133 s
+
+======================================================================================================================
+7.6 Comparison over four ball motions (final/final.csv), limitations (outline:98-99)
+======================================================================================================================
+  all cases, V1 - baseline:  +5.9 pts [-1.6, +13.8], 74 cases (21 better, 24 worse); Wilcoxon p: zsplit 0.66, pratt 0.65, wilcox 0.15
+  constant speed   (final.py grouping):  -9.3 pts [-17.1, -0.7], 28 cases (2 better, 11 worse); Wilcoxon p: zsplit 0.03, pratt 0.02, wilcox 0.065
+  varying speed    (final.py grouping):  +0.0 pts [-11.1, +13.3], 9 cases (2 better, 3 worse); Wilcoxon p: zsplit 1, pratt 1, wilcox 1
+  rolling friction (final.py grouping):  +7.9 pts [-2.9, +19.3], 28 cases (10 better, 8 worse); Wilcoxon p: zsplit 0.35, pratt 0.34, wilcox 0.18
+  turntable        (final.py grouping): +53.3 pts [+24.4, +77.8], 9 cases (7 better, 2 worse); Wilcoxon p: zsplit 0.02, pratt 0.02, wilcox 0.02
+  friction + turntable (static balls included, as in the outline): +18.9 pts [+7.0, +31.4], 37 cases (17 better, 10 worse); Wilcoxon p: zsplit 0.029, pratt 0.028, wilcox 0.0085
+  regrouped by acceleration (static balls apart; rolling split at the rule threshold):
+    accelerating, pooled               +23.8 pts [+10.2, +37.5], 32 cases; Wilcoxon p zsplit 0.011, pratt 0.011, wilcox 0.005
+    turntable                          +53.3 pts [+24.4, +77.8], 9 cases; Wilcoxon p zsplit 0.02, pratt 0.02, wilcox 0.02
+    rolling friction, a > 0.025        +12.2 pts [-0.9, +25.7], 23 cases; Wilcoxon p zsplit 0.17, pratt 0.17, wilcox 0.11
+    rolling friction, 0 < a <= 0.025   +20.0 pts [+0.0, +60.0], 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1
+    varying speed, |a| <= 0.031         +0.0 pts [-11.1, +13.3], 9 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1
+    constant speed                      -8.7 pts [-18.3, +0.9], 23 cases; Wilcoxon p zsplit 0.07, pratt 0.053, wilcox 0.14
+    static ball                        -12.0 pts [-22.0, -2.0], 10 cases; Wilcoxon p zsplit 0.12, pratt 0.12, wilcox 0.12
+  constant speed, moving: bumped (ball touched before the trigger or by the arm) baseline 11, V1 20 of 115 runs
+  constant speed, static: bumped (ball touched before the trigger or by the arm) baseline 0, V1 3 of 25 runs
+  lifted: V1 323 vs baseline 311 of 370 (ok: 271 vs 249)
+
+======================================================================================================================
+7.2-7.3 Error growth and blind-time limits (rule/rule.csv natural occlusion, sweep/sweep.csv controlled)
+======================================================================================================================
+  one estimator (rule_model.growth): e_trig log-normal around e_p0 + sigma_v T_b + 1/2 sigma_a T_b^2, e_p0 the measured median
+  start error, sigma_v and sigma_a >= 0 fitted on log e; limit: the median reaches delta; 95% CI: bootstrap over the cases
+  natural occlusion      CV   e_p0 2.1 mm, sigma_v 15.7 mm/s, sigma_a  0.0 mm/s^2, sd(log e) 1.16, 301 runs   T(10 mm) 0.50 s [0.36, 0.76]   T(5 mm) 0.18 s [0.12, 0.31]
+  natural occlusion      IMM  e_p0 1.3 mm, sigma_v  0.5 mm/s, sigma_a 13.8 mm/s^2, sd(log e) 1.13, 322 runs   T(10 mm) 1.09 s [0.95, 1.34]   T(5 mm) 0.70 s [0.59, 0.83]
+  controlled sweep       CV   e_p0 2.2 mm, sigma_v  3.3 mm/s, sigma_a 31.2 mm/s^2, sd(log e) 1.07, 609 runs   T(10 mm) 0.61 s [0.47, 0.78]   T(5 mm) 0.33 s [0.18, 0.43]
+  controlled sweep       IMM  e_p0 1.3 mm, sigma_v  0.0 mm/s, sigma_a 13.6 mm/s^2, sd(log e) 1.03, 613 runs   T(10 mm) 1.13 s [0.98, 1.30]   T(5 mm) 0.74 s [0.64, 0.85]
+  delta test (70 mm)     CV   e_p0 2.2 mm, sigma_v  4.2 mm/s, sigma_a 31.8 mm/s^2, sd(log e) 1.04, 508 runs   T(10 mm) 0.58 s [0.44, 0.71]   T(5 mm) 0.31 s [0.15, 0.40]
+  delta test (70 mm)     IMM  e_p0 1.3 mm, sigma_v  0.0 mm/s, sigma_a 13.8 mm/s^2, sd(log e) 1.06, 506 runs   T(10 mm) 1.12 s [1.02, 1.28]   T(5 mm) 0.73 s [0.65, 0.82]
+  earlier estimators, for reference (the outline's numbers):
+    CV   natural occlusion, medians in the blind-time bins of Fig. 2a: T(10 mm) 0.46 s;  sweep, medians per height h (sweep.py): T(10 mm) 0.48 s;  delta test per h (delta.py, P3): T(5 mm) 0.22 s
+    IMM  natural occlusion, medians in the blind-time bins of Fig. 2a: T(10 mm) 0.99 s;  sweep, medians per height h (sweep.py): T(10 mm) 0.93 s;  delta test per h (delta.py, P3): T(5 mm) 0.67 s
+    rule.py before this revision: non-negative least squares on 0.1 s bin medians, 0.17 s (CV) and 0.81 s (IMM): its CV intercept
+    (8.2 mm) was four times the measured start error e_p0 (2.1 mm); the estimator above fixes the intercept at e_p0
+  success by error at the trigger, natural occlusion, 4 camera configurations (Fig. 2b):
+    0-2.5 mm: ok 1.00, first attempt 1.00 (n 97)   2.5-5 mm: ok 0.93, first attempt 0.93 (n 122)   5-7.5 mm: ok 0.91, first attempt 0.91 (n 54)   7.5-10 mm: ok 0.75, first attempt 0.75 (n 32)   10-15 mm: ok 0.44, first attempt 0.44 (n 81)   15-20 mm: ok 0.30, first attempt 0.30 (n 53)   20-30 mm: ok 0.11, first attempt 0.02 (n 64)   30-inf mm: ok 0.22, first attempt 0.00 (n 120)
+    e_trig > 30 mm: 26 of 120 runs clean, 26 of them after a retry; e_trig <= 10 mm: first attempt 0.93, ok 0.93
+
+======================================================================================================================
+Probabilistic rule (rule_model.py): error growth x first-attempt success given the error at the trigger; headline test: success from the blind time alone (tests 3, 4)
+======================================================================================================================
+  fitted on the paper cases at delta = 10 mm: rule.csv (4 camera configurations) + sweep.csv, 1845 runs with a trigger
+    form C: p_max 1.000, sigma 4.446, delta_perp 16.295;  nll 503.4, AIC 1012.8
+    form A: p_max 0.953, sigma 3.047;  nll 583.4, AIC 1170.9
+    form B: p_max 1.000, e_exec -3.090, s 5.919;  nll 502.7, AIC 1011.4
+    C: two tolerances (closing axis delta, finger width delta_perp) and execution error sigma; A: closing axis only;
+    B: probit in the error norm. B fits as well as C (AIC of B minus C: -1.4) but its execution error is negative (-3.1 mm): an effective tolerance
+    of 13.1 mm rather than delta minus an execution error. C (rule_model.py) has physical parameters: execution error 4.4 mm, finger-width tolerance 16.3 mm. All three are tested:
+  test 1, out of sample, success given the measured error at the trigger (conditional): delta test, 70 mm opening (delta 5 mm), delta/delta.csv
+    C                          Brier 0.1592  log-lik/run -0.4771  AUC 0.859  mean predicted 0.425 (observed 0.485)
+    A                          Brier 0.1535  log-lik/run -0.4695  AUC 0.859  mean predicted 0.494 (observed 0.485)
+    B                          Brier 0.1574  log-lik/run -0.4763  AUC 0.859  mean predicted 0.487 (observed 0.485)
+    C ignoring the new delta   Brier 0.1975  log-lik/run -0.6138  AUC 0.859  mean predicted 0.649 (observed 0.485)
+    constant (fit mean)        Brier 0.2626  log-lik/run -0.7188  AUC 0.500  mean predicted 0.598 (observed 0.485)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                          261    173     88      87    127     75     84     119
+      observed                  0.86   0.72   0.59    0.32   0.29   0.35   0.01    0.00
+      C                         0.73   0.66   0.55    0.42   0.26   0.10   0.01    0.00
+      A                         0.84   0.74   0.58    0.41   0.27   0.18   0.13    0.06
+      B                         0.87   0.77   0.63    0.46   0.24   0.07   0.01    0.00
+      C ignoring the new delta  0.97   0.95   0.89    0.78   0.56   0.26   0.04    0.00
+      constant (fit mean)       0.60   0.60   0.60    0.60   0.60   0.60   0.60    0.60
+  test 2, out of sample, success given the measured error at the trigger (conditional): fresh cases (delta 10 mm), fresh/fresh.csv
+    C                          Brier 0.1016  log-lik/run -0.3310  AUC 0.916  mean predicted 0.686 (observed 0.644)
+    A                          Brier 0.1099  log-lik/run -0.3687  AUC 0.916  mean predicted 0.726 (observed 0.644)
+    B                          Brier 0.1009  log-lik/run -0.3296  AUC 0.916  mean predicted 0.683 (observed 0.644)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                          140    103     54      34     41     29     27      67
+      observed                  0.95   0.90   0.81    0.62   0.46   0.31   0.00    0.00
+      C                         0.97   0.95   0.90    0.78   0.55   0.28   0.03    0.00
+      A                         0.95   0.94   0.92    0.81   0.60   0.41   0.26    0.13
+      B                         0.98   0.94   0.89    0.76   0.53   0.27   0.04    0.00
+  in sample (fit data), success given the measured error at the trigger (conditional)
+    C                          Brier 0.0852  log-lik/run -0.2728  AUC 0.947  mean predicted 0.602 (observed 0.598)
+    A                          Brier 0.0939  log-lik/run -0.3162  AUC 0.947  mean predicted 0.657 (observed 0.598)
+    B                          Brier 0.0849  log-lik/run -0.2725  AUC 0.947  mean predicted 0.599 (observed 0.598)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                          412    330    162     100    230    168    154     289
+      observed                  0.98   0.94   0.91    0.79   0.44   0.36   0.01    0.00
+      C                         0.97   0.95   0.89    0.79   0.55   0.25   0.04    0.00
+      A                         0.95   0.94   0.91    0.82   0.60   0.39   0.26    0.12
+      B                         0.98   0.94   0.88    0.77   0.54   0.25   0.04    0.00
+  whole rule, blind time -> success: error growth of the paper cases (natural occlusion) x success model C
+    predicted first-attempt success at delta 10 mm: CV T_b 0.3 s 0.66, T_b 0.6 s 0.51, T_b 0.9 s 0.40, T_b 1.2 s 0.33;  IMM T_b 0.3 s 0.90, T_b 0.6 s 0.80, T_b 0.9 s 0.65, T_b 1.2 s 0.51
+    predicted first-attempt success at delta 5 mm: CV T_b 0.3 s 0.43, T_b 0.6 s 0.31, T_b 0.9 s 0.24, T_b 1.2 s 0.19;  IMM T_b 0.3 s 0.64, T_b 0.6 s 0.54, T_b 0.9 s 0.42, T_b 1.2 s 0.31
+  test 3, out of sample, headline test of the rule, success predicted from the blind time alone: fresh cases (IMM), error growth of the paper cases, 495 runs with a trigger
+    Brier 0.1972  AUC 0.717  mean predicted 0.670 (observed 0.644);  constant guess at the observed rate: Brier 0.2291
+    by blind time [s], observed vs predicted: 0-0.4: 0.97 vs 0.89 (n 40)   0.4-0.6: 0.85 vs 0.84 (n 105)   0.6-0.8: 0.64 vs 0.75 (n 107)   0.8-1: 0.59 vs 0.65 (n 94)   1-1.2: 0.51 vs 0.56 (n 67)   1.2-inf: 0.40 vs 0.36 (n 82)
+  test 4, out of sample, headline test of the rule, success predicted from the blind time alone: delta test (delta 5 mm), CV, error growth of the 80 mm sweep, 508 runs
+    Brier 0.2222  AUC 0.607  mean predicted 0.348 (observed 0.352);  constant guess at the observed rate: Brier 0.2282
+    by blind time [s], observed vs predicted: 0-0.4: 0.54 vs 0.58 (n 106)   0.4-0.6: 0.33 vs 0.40 (n 115)   0.6-0.8: 0.32 vs 0.30 (n 146)   0.8-1: 0.24 vs 0.22 (n 95)   1-1.2: 0.46 vs 0.16 (n 26)   1.2-inf: 0.15 vs 0.06 (n 20)
+  test 4, out of sample, headline test of the rule, success predicted from the blind time alone: delta test (delta 5 mm), IMM, error growth of the 80 mm sweep, 506 runs
+    Brier 0.2282  AUC 0.607  mean predicted 0.537 (observed 0.619);  constant guess at the observed rate: Brier 0.2359
+    by blind time [s], observed vs predicted: 0-0.4: 0.67 vs 0.68 (n 118)   0.4-0.6: 0.70 vs 0.59 (n 128)   0.6-0.8: 0.65 vs 0.52 (n 130)   0.8-1: 0.58 vs 0.44 (n 76)   1-1.2: 0.46 vs 0.37 (n 24)   1.2-inf: 0.17 vs 0.18 (n 30)
+  in sample, success predicted from the blind time alone: natural occlusion, CV
+    Brier 0.2347  AUC 0.600  mean predicted 0.454 (observed 0.409)
+    by blind time [s], observed vs predicted: 0-0.4: 0.86 vs 0.65 (n 22)   0.4-0.6: 0.46 vs 0.56 (n 54)   0.6-0.8: 0.34 vs 0.47 (n 88)   0.8-1: 0.32 vs 0.41 (n 69)   1-1.2: 0.41 vs 0.36 (n 41)   1.2-inf: 0.37 vs 0.29 (n 27)
+  in sample, success predicted from the blind time alone: natural occlusion, IMM
+    Brier 0.1904  AUC 0.713  mean predicted 0.685 (observed 0.665)
+    by blind time [s], observed vs predicted: 0-0.4: 0.85 vs 0.89 (n 20)   0.4-0.6: 0.82 vs 0.83 (n 66)   0.6-0.8: 0.75 vs 0.75 (n 81)   0.8-1: 0.68 vs 0.65 (n 74)   1-1.2: 0.51 vs 0.56 (n 47)   1.2-inf: 0.24 vs 0.35 (n 34)
+  visibility x filter interaction (7.5, contribution 3) through the rule, rule.csv: each triggered run's first-attempt success
+  predicted from its blind time (error growth of its filter x model C); clean = ok of all 185 runs, retries included
+    baseline CV  clean 78/185 (23 after a retry); triggered 147, first attempt observed 0.374, predicted 0.399; median blind 0.93 s, fitted median error there 16.7 mm; ok as ablation '- - R' run for run: 185/185
+    V1 CV        clean 76/185 (8 after a retry); triggered 154, first attempt observed 0.442, predicted 0.506; median blind 0.63 s, fitted median error there 12.0 mm; ok as ablation 'V - R' run for run: 185/185
+    baseline IMM clean 90/185 (1 after a retry); triggered 162, first attempt observed 0.549, predicted 0.609; median blind 0.95 s, fitted median error there 7.9 mm; ok as ablation '- I R' run for run: 185/185
+    V1 IMM       clean 125/185 (0 after a retry); triggered 160, first attempt observed 0.781, predicted 0.762; median blind 0.60 s, fitted median error there 4.0 mm; ok as ablation 'V I R' run for run: 185/185
+    CV  V1 - baseline: first attempt (triggered runs) observed +6.7 pts, predicted +10.7 pts;  clean grasps (all runs) -1.1 pts
+    IMM V1 - baseline: first attempt (triggered runs) observed +23.2 pts, predicted +15.4 pts;  clean grasps (all runs) +18.9 pts
+
+======================================================================================================================
+7.4 Prediction test, 70 mm opening (delta/delta.csv vs sweep/sweep.csv at the same heights and seeds): contribution 2
+======================================================================================================================
+  P1, error at which success (ok, all cells pooled) falls through a level, 80 mm -> 70 mm (delta.py: level 65%):
+    50%: 10.94 -> 7.09 mm   60%: 10.22 -> 6.07 mm   65%: 9.87 -> 5.08 mm   70%: 9.51 -> 4.08 mm   75%: 9.16 -> 3.16 mm
+    half of the success at 0-2.5 mm (0.49 and 0.43): 11.04 -> 7.75 mm
+    first attempt, 65%: 9.87 -> 5.08 mm
+  P2, success where the median error is below 5 mm, per height cell (ok of all runs, 70 mm vs 80 mm):
+    CV  h 0.00: 45% vs 68% (median error 2.2 mm)
+    IMM h 0.00: 59% vs 83% (median error 1.3 mm)   h 0.03: 57% vs 79% (median error 3.7 mm)   h 0.06: 57% vs 74% (median error 4.6 mm)
+    all runs with e_trig < 2.5 mm: 70 mm ok 0.86 (first attempt 0.86, n 261) vs 80 mm ok 0.97 (first attempt 0.97, n 302)
+  P3: see the limits above (T(5 mm)); IMM success at 70 mm per height: h 0.00: blind 0.09 s, ok 59%   h 0.03: blind 0.49 s, ok 57%   h 0.06: blind 0.63 s, ok 57%   h 0.10: blind 0.77 s, ok 60%   h 0.15: blind 0.86 s, ok 50%
+
+======================================================================================================================
+7.5 Ablation (ablation/ablation.csv): Table 2, Fig. 5, abstract, negative results
+======================================================================================================================
+  - - -  ok 76/185 (41.1%, CI 34-48%)  lifted 108  median blind 0.93 s  mean retries 4.61  clean after a retry 21
+  - - R  ok 78/185 (42.2%, CI 35-49%)  lifted 112  median blind 0.93 s  mean retries 0.65  clean after a retry 23
+  - I -  ok 91/185 (49.2%, CI 42-56%)  lifted 135  median blind 0.95 s  mean retries 3.68  clean after a retry 2
+  - I R  ok 90/185 (48.6%, CI 42-56%)  lifted 136  median blind 0.95 s  mean retries 0.36  clean after a retry 1
+  V - -  ok 75/185 (40.5%, CI 34-48%)  lifted 124  median blind 0.63 s  mean retries 2.51  clean after a retry 7
+  V - R  ok 76/185 (41.1%, CI 34-48%)  lifted 127  median blind 0.63 s  mean retries 0.43  clean after a retry 8
+  V I -  ok 125/185 (67.6%, CI 61-74%)  lifted 146  median blind 0.60 s  mean retries 1.98  clean after a retry 0
+  V I R  ok 125/185 (67.6%, CI 61-74%)  lifted 147  median blind 0.60 s  mean retries 0.16  clean after a retry 0
+  abstract (REOBSERVE on): neither, cost only, IMM only, both = 78, 76, 90, 125 of 185
+  V visibility cost  on vs off, 740 paired runs: ok 401 vs 335, fixed 149, broke 83, McNemar p = 1.7e-05; lifted 544 vs 491
+  I IMM filter       on vs off, 740 paired runs: ok 431 vs 305, fixed 185, broke 59, McNemar p = 2.5e-16; lifted 564 vs 471
+  R REOBSERVE        on vs off, 740 paired runs: ok 369 vs 367, fixed 9, broke 7, McNemar p = 0.8; lifted 522 vs 513
+  clean grasps after a retry: 62 runs (finger contact during a retry is allowed); REOBSERVE off still retries (mean retries per run, R off: 3.20)
+  median blind time, baseline (- I R) 0.95 s, V1 (V I R) 0.60 s
+
+======================================================================================================================
+7.6 Fresh cases (fresh/fresh.csv): contribution 3, abstract, Fig. 6
+======================================================================================================================
+  as in the outline (column a of the CSV, static rolling balls counted as accelerating):
+    P1 a > 0.0247: +19.3 pts [+9.9, +29.2], 96 cases (40 better, 17 worse); Wilcoxon p: zsplit 0.00093, pratt 0.00066, wilcox 0.00023
+    P2 a = 0:  +1.6 pts [-9.4, +14.1], 32 cases (4 better, 5 worse); Wilcoxon p: zsplit 0.86, pratt 0.83, wilcox 0.75
+  corrected (a ball at rest has a = 0; fresh.py and fresh/summary.txt):
+    all: +13.2 pts [+5.5, +21.0], 136 cases (45 better, 24 worse); Wilcoxon p: zsplit 0.0063, pratt 0.0041, wilcox 0.00092
+    P1 moving, a > threshold: +25.6 pts [+15.2, +36.0], 82 cases (39 better, 11 worse); Wilcoxon p: zsplit 4.5e-05, pratt 2.9e-05, wilcox 2.3e-05
+    P2 a = 0 (constant speed and static):  -4.2 pts [-13.5, +6.2], 48 cases (6 better, 12 worse); Wilcoxon p: zsplit 0.26, pratt 0.2, wilcox 0.43
+    moving, 0 < a <= threshold: -16.7 pts [-50.0, +0.0], 6 cases (0 better, 1 worse); Wilcoxon p: zsplit 1, pratt 1, wilcox 1
+    accelerating, pooled               +25.6 pts [+15.2, +36.0], 82 cases; Wilcoxon p zsplit 4.5e-05, pratt 2.9e-05, wilcox 2.3e-05
+    turntable                          +37.5 pts [+22.9, +52.1], 24 cases; Wilcoxon p zsplit 0.00037, pratt 0.00023, wilcox 0.00057
+    rolling friction, a > 0.025        +20.7 pts [+7.8, +33.6], 58 cases; Wilcoxon p zsplit 0.0091, pratt 0.0076, wilcox 0.0036
+    rolling friction, 0 < a <= 0.025   -16.7 pts [-50.0, +0.0], 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1
+    constant speed                      +8.3 pts [+0.0, +18.8], 24 cases; Wilcoxon p zsplit 0.28, pratt 0.083, wilcox 0.1
+    static ball                        -16.7 pts [-31.2, +0.0], 24 cases; Wilcoxon p zsplit 0.038, pratt 0.033, wilcox 0.059
+  static balls, paper and fresh pooled: -15.3 pts [-26.5, -3.2], 34 cases (3 better, 16 worse); Wilcoxon p: zsplit 0.0087, pratt 0.0065, wilcox 0.025
+  McNemar, fresh, all runs: fixed 66, broke 30, p = 0.00031
+  accelerations of the moving accelerating fresh cases: 0.014-0.300 m/s^2; cases with 0 < a <= threshold: 6; between 0.01 and 0.06 m/s^2: 42
+  median blind: baseline 0.99 s, V1 0.59 s
+
+======================================================================================================================
+7.7 Fairness and alternatives (tuning_*/, tuning_test/test.csv, final.csv): Table 3, negative results
+======================================================================================================================
+  baseline retune with the camera in the loop: 19 trials wide search + 56 local = 75 trials on 104 tuning cases x search seeds [0, 1]; validation: 6 candidates on the 37 paper cases x seeds 0-2; winner: the current weights
+  visibility-term tuning (P): night 1 32 trials, night 2 32 trials, search seeds [0, 1], validation seeds 0-2 on the 37 paper cases
+  final test baseline                   ok 90/185 (48.6%, CI 42-56%)
+  final test V1                         ok 125/185 (67.6%, CI 61-74%)
+  final test P hand-picked              ok 113/185 (61.1%, CI 54-68%)   vs V1: fixed 6, broke 18, p = 0.023
+  final test P tuned, night 1 trial 14  ok 123/185 (66.5%, CI 59-73%)   vs V1: fixed 22, broke 24, p = 0.88
+  final test P tuned, night 2 trial 22  ok 116/185 (62.7%, CI 56-69%)   vs V1: fixed 22, broke 31, p = 0.27
+  ungated line-of-sight cost: ok 0/370 (0.0%, CI 0-1%), no grasp in 370 runs
+
+======================================================================================================================
+Limitations: 'no IK goal' when planning the lift (outline:103)
+======================================================================================================================
+  final                  8/1850 = 0.43% (largest per method: 1.08%, 'V1')
+  ablation               18/1480 = 1.22% (largest per config: 2.70%, 'V - -')
+  rule                   12/925 = 1.30% (largest per config: 2.70%, 'V1 CV')
+  sweep                  7/1332 = 0.53% (largest per kf/h: 1.80%, 'cv h 0.0')
+  delta                  8/1110 = 0.72% (largest per kf/h: 1.80%, 'cv h 0.03')
+  fresh                  0/544 = 0.00% (largest per method: 0.00%, 'V1')
+  tuning_test            3/925 = 0.32% (largest per candidate: 0.54%, 'P hand-picked')
+  tuning_base_local runs 30/10192 = 0.29% (largest per trial: 2.88%, '3')
+
+======================================================================================================================
+Timing (Section 3.1): timing/ (timing.py) and tuning_mppi/calibration.csv
+======================================================================================================================
+  3 repetitions of the 6 README runs, 2211 MPPI ticks (machine: see timing/summary.txt)
+  MPPI solve: median 11.4 ms, p99 15.4 ms, max 21.3 ms; controller compute per tick: p99 18.8 ms, max 24.3 ms, 0.36% of ticks over 20 ms
+  target refresh (grasp pose + posture selector): median 2.3 ms; target age at the solve: 0 ms in 50%, 20 ms in 50%
+  TCP vs committed command: median 0.60 mm, p95 2.49 mm
+  lift planning (IK goal + RRT-Connect + simplification): 37-81 ms, median 54 ms (21 lifts) = 1.8-4.1 control periods
+  MPPI calibration (tune_mppi.py, ThinkPad P50, 4 threads), K 400 x H 30: mean 13.9 ms, p99 14.15 ms
+
+======================================================================================================================
+Protocol (Section 6): cases and seeds
+======================================================================================================================
+  final           74 cases {'line': 28, 'free': 28, 'line_svarying': 9, 'turn': 9}, seeds [3, 4, 5, 6, 7]
+  ablation        37 cases {'free': 28, 'turn': 9}, seeds [3, 4, 5, 6, 7]
+  rule            37 cases {'free': 28, 'turn': 9}, seeds [3, 4, 5, 6, 7]
+  sweep           37 cases {'free': 28, 'turn': 9}, seeds [3, 4, 5]
+  delta           37 cases {'free': 28, 'turn': 9}, seeds [3, 4, 5]
+  fresh          136 cases {'free': 80, 'line': 32, 'turn': 24}, seeds [3, 4]
+  tuning_test     37 cases {'free': 28, 'turn': 9}, seeds [3, 4, 5, 6, 7]
+  tuning search  104 cases {'free': 80, 'turn': 24}, seeds [0, 1]
+  the 37 paper cases (28 rolling incl. 5 static + 9 turntables) served development, V1's hand choice, validation (seeds 0-2),
+  the test (seeds 3-7) and every rule analysis; only the 136 fresh cases are confirmatory
+
+======================================================================================================================
+Outline numbers with no source in the package
+======================================================================================================================
+  'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script
+  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)
+  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package

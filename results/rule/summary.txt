@@ -1,0 +1,29 @@
+blind-time rule: the 37 paper cases x seeds [3, 4, 5, 6, 7], delta = 10 mm
+
+baseline CV   ok 78/185 (42.2%, 95% CI 35-49%)   friction 77/140   turntable 1/45
+              median: blind 0.93 s   start of the blind phase e_p0   1.9 mm, e_v0  13.0 mm/s   at the trigger e_trig  21.0 mm
+              e_trig <= delta in 45/147 grasps: ok 100% (first attempt 100%)   e_trig > delta: ok 32% (first attempt 10%)
+V1 CV         ok 76/185 (41.1%, 95% CI 34-48%)   friction 73/140   turntable 3/45
+              median: blind 0.63 s   start of the blind phase e_p0   2.3 mm, e_v0  13.2 mm/s   at the trigger e_trig  13.1 mm
+              e_trig <= delta in 57/154 grasps: ok 95% (first attempt 95%)   e_trig > delta: ok 23% (first attempt 14%)
+baseline IMM  ok 90/185 (48.6%, 95% CI 42-56%)   friction 85/140   turntable 5/45
+              median: blind 0.95 s   start of the blind phase e_p0   1.3 mm, e_v0   6.6 mm/s   at the trigger e_trig  11.7 mm
+              e_trig <= delta in 69/162 grasps: ok 91% (first attempt 91%)   e_trig > delta: ok 29% (first attempt 28%)
+V1 IMM        ok 125/185 (67.6%, 95% CI 61-74%)   friction 96/140   turntable 29/45
+              median: blind 0.60 s   start of the blind phase e_p0   1.3 mm, e_v0   3.8 mm/s   at the trigger e_trig   3.8 mm
+              e_trig <= delta in 134/160 grasps: ok 91% (first attempt 91%)   e_trig > delta: ok 12% (first attempt 12%)
+oracle        ok 162/185 (87.6%, 95% CI 82-92%)   friction 128/140   turntable 34/45
+              estimate error at the trigger: median   0.0 mm
+
+error growth per filter (baseline and V1 pooled, runs with a trigger): e_trig is log-normal around the median
+m(T_b) = e_p0 + sigma_v T_b + 1/2 sigma_a T_b^2, e_p0 the measured median error at the start of the blind phase
+(rule_model.py); blind-time limit: m(T_b) = delta; 95% CI: bootstrap over the cases (2000 resamples)
+  CV   e_p0  2.1 mm   sigma_v  15.7 mm/s   sigma_a   0.0 mm/s^2   spread (sd of log e) 1.16   median error reaches delta at T_b = 0.50 s (95% CI 0.36-0.76), 301 runs
+  IMM  e_p0  1.3 mm   sigma_v   0.5 mm/s   sigma_a  13.8 mm/s^2   spread (sd of log e) 1.13   median error reaches delta at T_b = 1.09 s (95% CI 0.95-1.34), 322 runs
+
+failures the oracle also has (not a perception problem):
+  baseline IMM  95 failures, oracle fails 21 of them
+  V1 IMM        60 failures, oracle fails 19 of them
+
+consistency: 'baseline IMM' vs the final test 'baseline (DBPF)': 185/185 runs identical
+consistency: 'V1 IMM' vs the final test 'V1 (collision spheres, no selector term)': 185/185 runs identical

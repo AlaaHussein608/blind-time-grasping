@@ -1,0 +1,35 @@
+final test: the 37 paper cases x new seeds (3, 4, 5, 6, 7) (never used for any choice)
+
+baseline (DBPF)
+   ok 90/185 (48.6%, 95% CI 42-56%)   lifted 136   placed 138   clean 115   errors 1
+   friction balls ok 85/140   turntables ok 5/45
+   mean t_grasp 2.00 s   blind before the grasp: median 0.95 s, 90th percentile 1.34 s
+
+V1 (collision spheres, no selector term)
+   ok 125/185 (67.6%, 95% CI 61-74%)   lifted 147   placed 146   clean 150   errors 1
+   friction balls ok 96/140   turntables ok 29/45
+   mean t_grasp 2.07 s   blind before the grasp: median 0.60 s, 90th percentile 0.91 s
+   vs baseline (DBPF): fixed 51, broke 16, exact McNemar p = 2.2e-05
+
+P hand-picked
+   ok 113/185 (61.1%, 95% CI 54-68%)   lifted 139   placed 138   clean 135   errors 1
+   friction balls ok 87/140   turntables ok 26/45
+   mean t_grasp 2.17 s   blind before the grasp: median 0.58 s, 90th percentile 0.99 s
+   vs baseline (DBPF): fixed 50, broke 27, exact McNemar p = 0.012
+
+P tuned, night 1 trial 14
+   ok 123/185 (66.5%, 95% CI 59-73%)   lifted 146   placed 145   clean 147   errors 0
+   friction balls ok 94/140   turntables ok 29/45
+   mean t_grasp 2.83 s   blind before the grasp: median 0.53 s, 90th percentile 0.84 s
+   vs baseline (DBPF): fixed 50, broke 17, exact McNemar p = 6.7e-05
+   vs V1 (collision spheres, no selector term): fixed 22, broke 24, exact McNemar p = 0.88
+   vs P hand-picked: fixed 26, broke 16, exact McNemar p = 0.16
+
+P tuned, night 2 trial 22
+   ok 116/185 (62.7%, 95% CI 56-69%)   lifted 141   placed 141   clean 143   errors 0
+   friction balls ok 87/140   turntables ok 29/45
+   mean t_grasp 2.97 s   blind before the grasp: median 0.55 s, 90th percentile 0.88 s
+   vs baseline (DBPF): fixed 52, broke 26, exact McNemar p = 0.0043
+   vs V1 (collision spheres, no selector term): fixed 22, broke 31, exact McNemar p = 0.27
+   vs P hand-picked: fixed 25, broke 22, exact McNemar p = 0.77
+

@@ -1,0 +1,43 @@
+baseline (DBPF approach, no visibility term) with candidate MPPI weights,
+ranked by validation score (the 37 held-out cases x seeds 0,1,2)
+
+1. current weights (tune_mppi.py, no camera)
+   MPPI(K=400, H=30, lam=0.655, sigma=0.482, knots=3, l2=0.7519, l3=0.5097, a1=0.3476, w_qd=0.0704, a2=(12.27, 16.53, 6.478))
+   search score 95.99   validation score 58.80   mean t_grasp 2.00 s
+   heldout: ok 60  placed 86  clean 72  of 111
+2. trial 27
+   MPPI(K=400, H=30, lam=0.9701, sigma=0.3318, knots=3, l2=1.288, l3=0.6214, a1=0.8118, w_qd=0.1156, a2=(15.85, 37.71, 12.97))
+   search score 99.61   validation score 58.68   mean t_grasp 2.21 s
+   heldout: ok 60  placed 86  clean 76  of 111
+3. trial 45
+   MPPI(K=400, H=30, lam=1.352, sigma=0.3465, knots=3, l2=1.428, l3=0.6094, a1=0.9845, w_qd=0.1551, a2=(20.91, 43.08, 13.79))
+   search score 103.27   validation score 57.63   mean t_grasp 2.31 s
+   heldout: ok 59  placed 83  clean 73  of 111
+4. trial 43
+   MPPI(K=400, H=30, lam=1.651, sigma=0.3918, knots=3, l2=1.268, l3=0.5701, a1=0.9982, w_qd=0.09648, a2=(10.77, 30.58, 12.03))
+   search score 102.14   validation score 57.63   mean t_grasp 2.32 s
+   heldout: ok 59  placed 83  clean 73  of 111
+5. trial 30
+   MPPI(K=400, H=30, lam=0.7119, sigma=0.2689, knots=4, l2=1.301, l3=0.4629, a1=0.578, w_qd=0.07579, a2=(18.61, 26.99, 11.14))
+   search score 103.14   validation score 55.64   mean t_grasp 2.39 s
+   heldout: ok 57  placed 88  clean 71  of 111
+6. trial 44
+   MPPI(K=400, H=30, lam=0.9831, sigma=0.2979, knots=3, l2=1.085, l3=0.48, a1=1.039, w_qd=0.1211, a2=(14.67, 31.63, 9.504))
+   search score 101.19   validation score 55.51   mean t_grasp 2.61 s
+   heldout: ok 57  placed 79  clean 74  of 111
+
+winner, ready to paste:
+  MPPI(K=400, H=30, lam=0.655, sigma=0.482, knots=3, l2=0.7519, l3=0.5097, a1=0.3476, w_qd=0.0704, a2=(12.27, 16.53, 6.478))
+
+parameter importance:
+  a1     0.241
+  l2     0.218
+  sigma  0.135
+  a2z    0.114
+  w_qd   0.081
+  l3     0.076
+  a2y    0.061
+  a2x    0.033
+  KH     0.022
+  lam    0.017
+  knots  0.003

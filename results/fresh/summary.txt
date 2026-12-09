@@ -1,0 +1,32 @@
+fresh cases: 136 new cases x seeds [3, 4]; rule threshold a = 0.025 m/s^2
+static balls (speed 0) have a = 0 (corrected after the run, see the docstring of fresh.py)
+
+all (136 cases, 272 runs)
+  ok      baseline 145   V1 181   runs: fixed 66, broke 30, McNemar p = 0.00031   cases: V1 - baseline +13.2 pts, 95% CI [+5.5, +21.0]  (45 better, 24 worse)
+  lifted  baseline 206   V1 221
+P1  a > threshold (prediction: V1 better) (82 cases, 164 runs)
+  ok      baseline 72   V1 114   runs: fixed 57, broke 15, McNemar p = 6.5e-07   cases: V1 - baseline +25.6 pts, 95% CI [+15.2, +36.0]  (39 better, 11 worse)
+  lifted  baseline 118   V1 139
+    0 < a <= threshold (6 cases, 12 runs)
+  ok      baseline 10   V1 8   runs: fixed 0, broke 2, McNemar p = 0.5   cases: V1 - baseline -16.7 pts, 95% CI [-50.0, +0.0]  (0 better, 1 worse)
+  lifted  baseline 10   V1 9
+P2  a = 0, constant speed and static (prediction: V1 not better) (48 cases, 96 runs)
+  ok      baseline 63   V1 59   runs: fixed 9, broke 13, McNemar p = 0.52   cases: V1 - baseline -4.2 pts, 95% CI [-13.5, +6.2]  (6 better, 12 worse)
+  lifted  baseline 78   V1 73
+
+by motion:
+    static (24 cases, 48 runs)
+  ok      baseline 35   V1 27   runs: fixed 4, broke 12, McNemar p = 0.077   cases: V1 - baseline -16.7 pts, 95% CI [-31.2, +0.0]  (3 better, 12 worse)
+  lifted  baseline 40   V1 37
+    constant speed (24 cases, 48 runs)
+  ok      baseline 28   V1 32   runs: fixed 5, broke 1, McNemar p = 0.22   cases: V1 - baseline +8.3 pts, 95% CI [+0.0, +18.8]  (3 better, 0 worse)
+  lifted  baseline 38   V1 36
+    rolling friction (64 cases, 128 runs)
+  ok      baseline 67   V1 89   runs: fixed 38, broke 16, McNemar p = 0.0038   cases: V1 - baseline +17.2 pts, 95% CI [+4.7, +29.7]  (25 better, 12 worse)
+  lifted  baseline 86   V1 103
+    turntable (24 cases, 48 runs)
+  ok      baseline 15   V1 33   runs: fixed 19, broke 1, McNemar p = 4e-05   cases: V1 - baseline +37.5 pts, 95% CI [+22.9, +52.1]  (14 better, 0 worse)
+  lifted  baseline 42   V1 45
+
+baseline  median blind 0.99 s   median e_trig 9.1 mm   errors 0
+V1        median blind 0.59 s   median e_trig 2.9 mm   errors 0
