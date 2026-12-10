@@ -228,3 +228,14 @@ Added after the Step 3 analysis and not preregistered. The output goes after lin
    - 3.1 and 3.3 are not met if the estimate is above 0 and the Holm p is below 0.05;
    - 3.5 is met if the estimate is above 0 and the Holm p is below 0.05;
    - 1b keeps its point-estimate rule.
+
+- 2026-12-10 22:38 **Robustness analysis done.** It fills `paper_numbers.txt` lines 518-603; lines 1-517 are unchanged.
+  - GEE vs case bootstrap: the conclusions agree in all 22 comparisons with an odds ratio. On the paper static balls the
+    baseline succeeds in 50 of 50 runs, so the odds ratio cannot be estimated (separation, definition 3).
+  - Holm over 46 checks: 2 of the 8 checks not met stay not met at a family-wise 5% (3.2, 6.3). The other six (3.3,
+    3.6, 4.2, 4.3, 5.2, 5.4) do not.
+    - 3.6 is borderline: Holm p 0.0504.
+    - 6.3 passes only at the smallest p that 2000 draws allow (0.001 × 43 = 0.043).
+  - In all 37 value checks, the unadjusted p is below 0.05 exactly where the 95% CI excludes the prediction.
+  - No deviation from the definitions above. `requirements.txt` gains statsmodels==0.15.0, installed with numpy,
+    pandas and scipy held at their versions.

@@ -515,3 +515,89 @@ Phase 2: every primary check (met / not met on the conditional prediction; the p
     refresh_delta        3/555 = 0.54% (largest per h: 0.90%, '0.0')
     sensitivity          8/1480 = 0.54% (largest per condition: 0.81%, 'fps15')
     neverblind_rerun     0/166 = 0.00% (largest per method: 0.00%, 'never-blind')
+
+======================================================================================================================
+Robustness: logistic GEE (clusters = case) next to the case bootstrap; Holm-adjusted p-values of the Phase 2 primary checks
+======================================================================================================================
+  GEE: statsmodels 0.15.0, logit link, clusters = case, exchangeable working correlation, robust (sandwich) covariance, Wald 95% CI,
+  on the runs of the bootstrap comparison next to it. 2x2: +-1/2 codes, so a main effect is the odds ratio averaged over the other
+  factor and the interaction is the ratio of the two simple odds ratios. Conclusion: the CI lies above 0 (odds ratio: 1), below it,
+  or contains it (none). Bootstrap: paired per case, boot_ci (20,000). Definitions: results/PHASE2_LOG.md, 'Robustness analysis'.
+  comparison                                           bootstrap, pts [95% CI] cases  odds ratio [95% CI]       p  conclusion
+  paper (final.csv), V1 - baseline, all 74 cases, ok     +5.9 [-1.6, +13.8]    74    1.33 [0.92, 1.92]    0.13  same (none)
+  paper, accelerating, pooled                           +23.8 [+10.2, +37.5]    32    2.65 [1.48, 4.74] 0.00099  same (+)
+  paper, turntable                                      +53.3 [+24.4, +77.8]     9   14.50 [3.50, 60.10] 0.00023  same (+)
+  paper, rolling friction, a > 0.025                    +12.2 [-0.9, +25.7]    23    1.63 [0.96, 2.78]   0.073  same (none)
+  paper, rolling friction, 0 < a <= 0.025               +20.0 [+0.0, +60.0]     5    2.67 [0.45, 15.96]    0.28  same (none)
+  paper, varying speed, |a| <= 0.031                     +0.0 [-11.1, +13.3]     9    1.00 [0.43, 2.32]       1  same (none)
+  paper, constant speed                                  -8.7 [-18.3, +0.9]    23    0.58 [0.28, 1.18]    0.13  same (none)
+  paper, static ball                                    -12.0 [-22.0, -2.0]    10  not estimable: separation (baseline 50/50 ok)
+  fresh, accelerating, pooled                           +25.6 [+15.2, +36.0]    82    2.91 [1.84, 4.61]   5e-06  same (+)
+  fresh, constant speed                                  +8.3 [+0.0, +18.8]    24    1.43 [0.95, 2.16]   0.089  same (none)
+  fresh, static ball                                    -16.7 [-31.2, +0.0]    24    0.48 [0.23, 1.01]   0.053  same (none)
+  ablation (REOBSERVE on), cost with CV: V - R vs - - R   -1.1 [-10.8, +9.2]    37    0.96 [0.64, 1.44]    0.83  same (none)
+  ablation, cost with IMM: V I R vs - I R               +18.9 [+7.0, +31.4]    37    2.20 [1.30, 3.73]  0.0035  same (+)
+  ablation, interaction cost x IMM                      +20.0 [+7.0, +33.5]    37    2.30 [1.31, 4.04]  0.0038  same (+)
+  Exp. 2 main effect of F, first attempt (triggered)    +29.9 [+19.1, +40.9]    32    3.79 [2.30, 6.26] 1.8e-07  same (+)
+  Exp. 2 main effect of M, first attempt (triggered)     +2.7 [-1.0, +6.4]    32    1.15 [0.95, 1.40]    0.16  same (none)
+  Exp. 2 interaction F x M, first attempt (triggered)    -0.5 [-10.2, +8.6]    32    1.03 [0.64, 1.66]     0.9  same (none)
+  Exp. 3 static, ok                                     -20.0 [-30.0, -10.0]    20    0.31 [0.14, 0.68]  0.0033  same (-)
+  Exp. 3 static, first attempt (triggered)              -17.5 [-28.9, -5.3]    19    0.31 [0.10, 0.91]   0.033  same (-)
+  Exp. 3 0.005 <= a <= 0.0247, ok                       +14.2 [+1.7, +26.7]    40    1.78 [1.07, 2.95]   0.027  same (+)
+  Exp. 3 0.005 <= a <= 0.0247, first attempt (triggered)  +19.0 [+7.4, +31.0]    36    2.25 [1.35, 3.75]  0.0018  same (+)
+  Exp. 3 0.0247 < a <= 0.06, ok                         +35.0 [+21.7, +48.3]    40    4.46 [2.37, 8.38] 3.4e-06  same (+)
+  Exp. 3 0.0247 < a <= 0.06, first attempt (triggered)  +41.0 [+26.1, +55.9]    37    5.43 [2.67, 11.04] 2.9e-06  same (+)
+  conclusions differ in 0 of the 22 comparisons with an odds ratio; not estimable (separation): paper, static ball
+
+  Holm over the 46 primary checks with a bootstrap CI (6.1, 6.2: exact, no test). p: two-sided bootstrap p from the draws of the check's CI,
+  for the conditional prediction (value checks) or 0 (1b, 3.1, 3.3, 3.5). Verdict at family-wise 5%: a value check is not met if
+  its Holm p < 0.05; 3.1 and 3.3 are not met, and 3.5 met, if the estimate is > 0 and the Holm p < 0.05; 1b keeps its rule.
+  id         check                                                         null        p   Holm p  verdict -> at family-wise 5%
+  1a CV 70   Exp. 1a CV 70 mm: first attempt (triggered)                  0.348    0.634        1  met -> met
+  1b CV 70   Exp. 1b CV 70 mm: Brier, rule - constant guess                   0    0.584        1  met -> met
+  1c CV 70   Exp. 1c CV 70 mm: blind-time limit [s]                        0.33    0.861        1  met -> met
+  1a CV 75   Exp. 1a CV 75 mm: first attempt (triggered)                  0.472    0.913        1  met -> met
+  1b CV 75   Exp. 1b CV 75 mm: Brier, rule - constant guess                   0    0.205        1  met -> met
+  1c CV 75   Exp. 1c CV 75 mm: blind-time limit [s]                        0.49    0.792        1  met -> met
+  1a CV 85   Exp. 1a CV 85 mm: first attempt (triggered)                  0.611    0.275        1  met -> met
+  1b CV 85   Exp. 1b CV 85 mm: Brier, rule - constant guess                   0    0.179        1  met -> met
+  1c CV 85   Exp. 1c CV 85 mm: blind-time limit [s]                        0.71    0.963        1  met -> met
+  1a IMM 70  Exp. 1a IMM 70 mm: first attempt (triggered)                 0.539    0.092        1  met -> met
+  1b IMM 70  Exp. 1b IMM 70 mm: Brier, rule - constant guess                  0    0.801        1  met -> met
+  1c IMM 70  Exp. 1c IMM 70 mm: blind-time limit [s]                       0.74    0.821        1  met -> met
+  1a IMM 75  Exp. 1a IMM 75 mm: first attempt (triggered)                 0.701    0.158        1  met -> met
+  1b IMM 75  Exp. 1b IMM 75 mm: Brier, rule - constant guess                  0    0.294        1  met -> met
+  1c IMM 75  Exp. 1c IMM 75 mm: blind-time limit [s]                       0.95    0.671        1  met -> met
+  1a IMM 85  Exp. 1a IMM 85 mm: first attempt (triggered)                 0.846    0.493        1  met -> met
+  1b IMM 85  Exp. 1b IMM 85 mm: Brier, rule - constant guess                  0     0.01     0.41  met -> met
+  1c IMM 85  Exp. 1c IMM 85 mm: blind-time limit [s]                       1.28    0.407        1  met -> met
+  2.1        Exp. 2 F CV, M IMM: first attempt (triggered)                0.500    0.631        1  met -> met
+  2.2        Exp. 2 F IMM, M CV: first attempt (triggered)                0.747    0.957        1  met -> met
+  2.3        Exp. 2 main effect of F                                      +25.1    0.399        1  met -> met
+  2.4        Exp. 2 main effect of M                                       +0.5    0.222        1  met -> met
+  2.5        Exp. 2 interaction F x M                                      +2.1    0.583        1  met -> met
+  3.1        Exp. 3 static: threshold rule, ok gain                           0   0.0001   0.0046  met -> met
+  3.2        Exp. 3 static: probabilistic rule, gain                      +18.6   0.0001   0.0046  NOT MET -> NOT MET
+  3.3        Exp. 3 0.005 <= a <= 0.0247: threshold rule, ok gain             0   0.0267    0.988  NOT MET -> met
+  3.4        Exp. 3 0.005 <= a <= 0.0247: probabilistic rule, gain        +17.1    0.801        1  met -> met
+  3.5        Exp. 3 0.0247 < a <= 0.06: threshold rule, ok gain               0   0.0001   0.0046  met -> met
+  3.6        Exp. 3 0.0247 < a <= 0.06: probabilistic rule, gain          +15.3   0.0012   0.0504  NOT MET -> met
+  4.1        Exp. 4a baseline: refresh - nominal                           -0.3    0.824        1  met -> met
+  4.2        Exp. 4a V1: refresh - nominal                                 +0.4   0.0113    0.452  NOT MET -> met
+  4.3        Exp. 4a change of the gain                                    +0.7   0.0206    0.803  NOT MET -> met
+  4.4        Exp. 4b delta 5 mm: refresh - Exp. 1                          +0.2    0.174        1  met -> met
+  5.1        Exp. 5 calib, baseline: change vs nominal                     -3.6    0.526        1  met -> met
+  5.2        Exp. 5 calib, V1: change vs nominal                           -7.6   0.0235    0.893  NOT MET -> met
+  5.3        Exp. 5 calib: gain V1 - baseline                             +11.1    0.107        1  met -> met
+  5.4        Exp. 5 latency, baseline: change vs nominal                   -1.6   0.0442        1  NOT MET -> met
+  5.5        Exp. 5 latency, V1: change vs nominal                         -0.9    0.197        1  met -> met
+  5.6        Exp. 5 latency: gain V1 - baseline                           +15.9    0.415        1  met -> met
+  5.7        Exp. 5 fps15, baseline: change vs nominal                     -1.9    0.897        1  met -> met
+  5.8        Exp. 5 fps15, V1: change vs nominal                           +0.5    0.744        1  met -> met
+  5.9        Exp. 5 fps15: gain V1 - baseline                             +17.5    0.331        1  met -> met
+  5.10       Exp. 5 height2.5, baseline: change vs nominal                 -1.0    0.116        1  met -> met
+  5.11       Exp. 5 height2.5, V1: change vs nominal                       +1.2    0.876        1  met -> met
+  5.12       Exp. 5 height2.5: gain V1 - baseline                         +17.9    0.864        1  met -> met
+  6.3        Exp. 6 median blind time of the 355 runs [s]                 0.130    0.001    0.043  NOT MET -> NOT MET
+  value checks with p < 0.05 exactly where the 95% CI excludes the prediction: 37 of 37
+  not met at family-wise 5%: 3.2, 6.3 (2 of the 8 not met); verdicts that change: 3.3, 3.6, 4.2, 4.3, 5.2, 5.4

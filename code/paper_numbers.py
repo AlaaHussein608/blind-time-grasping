@@ -15,7 +15,8 @@ lists the outline numbers that have no source in the package. Conventions:
 paper_figs.py takes the rows of Fig. 6 from effect_rows() here, so the figure and this file agree.
 After these, the Phase 2 sections check the new runs against results/PREREGISTRATION_phase2.md (analysis definitions in
 results/PHASE2_LOG.md) and end with a table of every primary check; they come last so that the lines above keep their
-numbers.
+numbers. The robustness section after them gives logistic GEE odds ratios next to the case bootstrap of the main
+comparisons, and Holm-adjusted p-values of the Phase 2 primary checks.
 """
 import os
 import re
@@ -65,9 +66,14 @@ def case_diff(D, key, a, b, val="ok"):
     return (C[b] - C[a]).values
 
 
-def boot_ci(d, n=20000):
+def boot_draws(d, n=20000):
+    """Bootstrap means of d (generator seed 0), the draws behind boot_ci."""
     rng = np.random.default_rng(0)
-    return np.percentile([rng.choice(d, len(d)).mean() for _ in range(n)], [2.5, 97.5])
+    return np.array([rng.choice(d, len(d)).mean() for _ in range(n)])
+
+
+def boot_ci(d, n=20000):
+    return np.percentile(boot_draws(d, n), [2.5, 97.5])
 
 
 def wilcoxon(d):
@@ -276,10 +282,11 @@ def runs(X, g, d, par, bias=None):
     return X
 
 
-def rate(X, col="ok1"):
-    """Rate pooled over the runs X, with its 95% percentile-bootstrap CI over the cases (RM.case_boot: 2000, seed 0)."""
+def rate(X, col="ok1", draws=False):
+    """Rate pooled over the runs X, with its 95% percentile-bootstrap CI over the cases (RM.case_boot: 2000, seed 0);
+    draws: also the bootstrap draws."""
     b = RM.case_boot(X[["case", col]], lambda Y: Y[col].mean())
-    return X[col].mean(), np.percentile(b, 2.5), np.percentile(b, 97.5)
+    return (X[col].mean(), np.percentile(b, 2.5), np.percentile(b, 97.5)) + ((b,) if draws else ())
 
 
 def unit(X):
@@ -310,11 +317,13 @@ def judge(kind, pred, est, lo, hi):
             "brier": lambda: est < 0}[kind]()
 
 
-def record(cid, what, kind, pred, pre, est, lo, hi, fmt=PTS, met=None):
-    """Register a primary check; returns its verdict, with whether the pre-run number lies inside the CI."""
+def record(cid, what, kind, pred, pre, est, lo, hi, fmt=PTS, met=None, boot=None):
+    """Register a primary check (boot: the bootstrap draws behind its CI); returns its verdict, with whether the pre-run
+    number lies inside the CI."""
     met = judge(kind, pred, est, lo, hi) if met is None else met
     pre_in = None if pre is None or np.isnan(lo) else bool(lo <= pre <= hi)
-    CHECKS.append(dict(id=cid, what=what, kind=kind, pred=pred, pre=pre, est=est, lo=lo, hi=hi, met=bool(met), pre_in=pre_in, fmt=fmt))
+    CHECKS.append(dict(id=cid, what=what, kind=kind, pred=pred, pre=pre, est=est, lo=lo, hi=hi, met=bool(met), pre_in=pre_in, fmt=fmt,
+                       boot=boot))
     return f"[{cid}] " + ("met" if met else "NOT MET") + ("" if pre_in is None else f"; pre-run {fmt(pre)} {'inside' if pre_in else 'outside'} the CI")
 
 
@@ -325,10 +334,11 @@ def compare(L, name, arms, w, cid=None, kind="value", pre=None, col="ok1", trig=
     prediction, reported only."""
     def est(drop=()):
         d, nd = contrast(arms, w, col, trig, drop)
-        return (d, nd, *boot_ci(d.values), contrast(arms, w, "p", True, drop)[0].mean() if trig else None)
-    d, nd, lo, hi, pred = est()
+        b = boot_draws(d.values)
+        return (d, nd, *np.percentile(b, [2.5, 97.5]), contrast(arms, w, "p", True, drop)[0].mean() if trig else None, b)
+    d, nd, lo, hi, pred, b = est()
     p = wilcoxon(d.values)
-    v = (record(cid, what or name, kind, pred, pre, d.mean(), lo, hi) if cid else "reported (secondary)" if kind is None else
+    v = (record(cid, what or name, kind, pred, pre, d.mean(), lo, hi, boot=b) if cid else "reported (secondary)" if kind is None else
          ("met" if judge(kind, pred, d.mean(), lo, hi) else "not met") + " (secondary)")
     L.append(f"  {name}: {PTS(d.mean())} pts [{PTS(lo)}, {PTS(hi)}] (width {100 * (hi - lo):.1f}), {len(d)} cases"
              + (f" ({nd} left out: no {'triggered ' if trig else ''}run in every arm)" if nd else "")
@@ -338,7 +348,7 @@ def compare(L, name, arms, w, cid=None, kind="value", pre=None, col="ok1", trig=
     s = "      no IK goal per arm: " + ", ".join(f"{a} {n}" for a, n in k.items())
     if max(k.values()) - min(k.values()) > 2:
         drop = pd.concat([unit(X[X.ik]) for X in arms.values()]).unique()
-        d2, _, lo2, hi2, pred2 = est(drop)
+        d2, _, lo2, hi2, pred2, _ = est(drop)
         v2 = "reported" if kind is None else "met" if judge(kind, pred2, d2.mean(), lo2, hi2) else "not met"
         s += (f"; they differ by more than 2, so again without the {len(drop)} units with one: {PTS(d2.mean())} [{PTS(lo2)}, "
               f"{PTS(hi2)}], {len(d2)} cases" + ("" if pred2 is None else f", conditional prediction {PTS(pred2)}") + f": {v2}")
@@ -377,19 +387,24 @@ def phase2(src, par, gr, gs):
             T = X[X.t]
             say(f"  {kf} {o} mm (delta {d:g} mm): {len(T)} of {len(X)} runs triggered ({int(X.ik.sum())} 'no IK goal'), median blind "
                 f"{T.blind.median():.2f} s")
-            e, lo, hi = rate(T)
+            e, lo, hi, b = rate(T, draws=True)
             say(f"    a. first attempt (triggered) {e:.3f} [{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}); conditional prediction {T.p.mean():.3f}: "
-                + record(f"1a {kf} {o}", f"Exp. 1a {kf} {o} mm: first attempt (triggered)", "value", T.p.mean(), pre_a[kf, o], e, lo, hi, RATE))
+                + record(f"1a {kf} {o}", f"Exp. 1a {kf} {o} mm: first attempt (triggered)", "value", T.p.mean(), pre_a[kf, o], e, lo, hi, RATE,
+                         boot=b))
             br = lambda Y: np.mean((Y.p - Y.ok1) ** 2) - np.mean((Y.ok1.mean() - Y.ok1) ** 2)
             b = RM.case_boot(T[["case", "p", "ok1"]], br)
             e, lo, hi = br(T), np.percentile(b, 2.5), np.percentile(b, 97.5)
             say(f"    b. Brier {np.mean((T.p - T.ok1) ** 2):.4f} vs constant guess {np.mean((T.ok1.mean() - T.ok1) ** 2):.4f}: difference {e:+.4f} "
                 f"[{lo:+.4f}, {hi:+.4f}] (width {hi - lo:.4f}); AUC {RM.scores(T.p, T.ok1)['auc']:.3f}: "
-                + record(f"1b {kf} {o}", f"Exp. 1b {kf} {o} mm: Brier, rule - constant guess", "brier", None, None, e, lo, hi, lambda v: f"{v:+.4f}"))
-            t, lo, hi = RM.limit(X, d)
+                + record(f"1b {kf} {o}", f"Exp. 1b {kf} {o} mm: Brier, rule - constant guess", "brier", None, None, e, lo, hi, lambda v: f"{v:+.4f}",
+                         boot=b))
+            Xe = X[X.e_trig.notna()]                                             # RM.limit, keeping its draws
+            b = RM.case_boot(Xe, lambda Y: RM.t_limit(RM.growth(Y), d))
+            t, lo, hi = RM.t_limit(RM.growth(Xe), d), np.percentile(b, 2.5), np.percentile(b, 97.5)
             say(f"    c. blind-time limit (median error reaches {d:g} mm), new runs {t:.2f} s [{lo:.2f}, {hi:.2f}] (width {hi - lo:.2f}); sweep "
                 f"growth {RM.t_limit(gs[kf], d):.2f} s: " + record(f"1c {kf} {o}", f"Exp. 1c {kf} {o} mm: blind-time limit [s]", "value",
-                                                                  RM.t_limit(gs[kf], d), pre_c[kf, o], t, lo, hi, lambda v: f"{v:.2f}"))
+                                                                  RM.t_limit(gs[kf], d), pre_c[kf, o], t, lo, hi, lambda v: f"{v:.2f}",
+                                                                  boot=b))
             out = []
             for i, Y in T.groupby(pd.cut(T.blind, T_BINS), observed=True):
                 e, lo, hi = rate(Y)
@@ -413,9 +428,9 @@ def phase2(src, par, gr, gs):
     pre = {"F CV, M IMM": .51, "F IMM, M CV": .76}
     for k, X in A.items():
         T = X[X.t]
-        e, lo, hi = rate(T)
-        v = record(f"2.{1 + list(pre).index(k)}", f"Exp. 2 {k}: first attempt (triggered)", "value", T.p.mean(), pre[k], e, lo, hi, RATE) \
-            if k in pre else "fit data"
+        e, lo, hi, b = rate(T, draws=True)
+        v = record(f"2.{1 + list(pre).index(k)}", f"Exp. 2 {k}: first attempt (triggered)", "value", T.p.mean(), pre[k], e, lo, hi, RATE,
+                   boot=b) if k in pre else "fit data"
         say(f"  {k:12s}  first attempt (triggered) {e:.3f} [{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}), {len(T)} of {len(X)} runs; "
             f"conditional prediction {T.p.mean():.3f}: {v}")
         say(f"                first attempt (all runs) {X.ok1.mean():.3f}, ok {X.ok.mean():.3f}; median blind {T.blind.median():.2f} s; at the start "
@@ -543,7 +558,8 @@ def phase2(src, par, gr, gs):
     say(f"  iii. median blind time of the {len(B)} triggered never-blind runs (the {int((nb.blind >= 0.04).sum())} rows with a recorded blind time "
         f">= 0.04 s + the reruns; the {int((nb.blind >= 0.04).sum())} alone: median {nb[nb.blind >= 0.04].blind.median():.3f} s): {e:.3f} s "
         f"[{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}), was {nb.blind.median():.3f} s as recorded: "
-        + record("6.3", "Exp. 6 median blind time of the 355 runs [s]", "value", 0.13, 0.13, e, lo, hi, lambda v: f"{v:.3f}"))
+        + record("6.3", "Exp. 6 median blind time of the 355 runs [s]", "value", 0.13, 0.13, e, lo, hi, lambda v: f"{v:.3f}",
+                 boot=b))
 
     # ------------------------------------------------------------ all primary checks
     say(head("Phase 2: every primary check (met / not met on the conditional prediction; the pre-run number is reported, not judged)"))
@@ -563,6 +579,120 @@ def phase2(src, par, gr, gs):
     for name, D, key in (("delta_matched", DM, "opening"), ("mechanism", Mc, "cell"), ("near_threshold", N, "method"), ("refresh", Rf, "method"),
                          ("refresh_delta", RD, "h"), ("sensitivity", Sn, "condition"), ("neverblind_rerun", new, "method")):
         say(f"    {name:20s} {no_ik(D, key)}")
+    return L
+
+
+# ---------------------------------------------------------------- robustness (results/PHASE2_LOG.md, 'Robustness analysis')
+def boot_p(b, null):
+    """Two-sided bootstrap p-value of the value null from the draws b of a percentile CI (+1 correction)."""
+    return min(1.0, 2 * min((np.sum(b <= null) + 1) / (len(b) + 1), (np.sum(b >= null) + 1) / (len(b) + 1)))
+
+
+def gee(arms, codes, col, trig):
+    """Logistic GEE of col on the codes of each arm (arm -> {term: code}): clusters = case, exchangeable working
+    correlation, robust covariance, on the runs contrast() uses. Returns the arms with no success or no failure
+    (separation: the odds ratio cannot be estimated) and, without them, {term: (odds ratio, lo, hi, p)}."""
+    import statsmodels.api as sm
+    keep = lambda X: X[X.t] if trig else X
+    M = pd.concat({k: keep(X).groupby("case")[col].mean() for k, X in arms.items()}, axis=1).dropna()
+    K = {k: keep(X)[keep(X).case.isin(M.index)] for k, X in arms.items()}
+    sep = [f"{k} {int(Y[col].sum())}/{len(Y)}" for k, Y in K.items() if Y[col].min() == Y[col].max()]
+    if sep:
+        return sep, None
+    D = pd.concat([Y.assign(**codes[k]) for k, Y in K.items()])
+    terms = list(codes[next(iter(arms))])
+    r = sm.GEE(D[col].astype(float), sm.add_constant(D[terms].astype(float)), groups=D.case.values, family=sm.families.Binomial(),
+               cov_struct=sm.cov_struct.Exchangeable()).fit()
+    ci = r.conf_int()
+    return sep, {t: (np.exp(r.params[t]), np.exp(ci.loc[t, 0]), np.exp(ci.loc[t, 1]), r.pvalues[t]) for t in terms}
+
+
+def robustness(src, par, gr):
+    """Logistic GEE odds ratios next to the case bootstrap of the main comparisons; Holm-adjusted p-values of the Phase 2
+    primary checks (after phase2(), which fills CHECKS)."""
+    import statsmodels
+    from statsmodels.stats.multitest import multipletests
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    L = [head("Robustness: logistic GEE (clusters = case) next to the case bootstrap; Holm-adjusted p-values of the Phase 2 primary checks")]
+    say = L.append
+    say(f"  GEE: statsmodels {statsmodels.__version__}, logit link, clusters = case, exchangeable working correlation, robust (sandwich) "
+        "covariance, Wald 95% CI,")
+    say("  on the runs of the bootstrap comparison next to it. 2x2: +-1/2 codes, so a main effect is the odds ratio averaged over the other")
+    say("  factor and the interaction is the ratio of the two simple odds ratios. Conclusion: the CI lies above 0 (odds ratio: 1), below it,")
+    say("  or contains it (none). Bootstrap: paired per case, boot_ci (20,000). Definitions: results/PHASE2_LOG.md, 'Robustness analysis'.")
+    say(f"  {'comparison':52s} {'bootstrap, pts [95% CI]':>23s} {'cases':>5s}  {'odds ratio [95% CI]':>19s} {'p':>7s}  conclusion")
+    W, two, res = {"V1": 1, "baseline": -1}, {"V1": {"V1": 1}, "baseline": {"V1": 0}}, []
+
+    def side(label, arms, w, codes, col="ok", trig=False, term="V1"):
+        d = contrast(arms, w, col, trig)[0]
+        lo, hi = boot_ci(d.values)
+        sep, g = gee(arms, codes, col, trig)
+        line = f"  {label:52s} {PTS(d.mean()):>6s} [{PTS(lo)}, {PTS(hi)}] {len(d):5d}  "
+        if sep:
+            res.append((label, "separation"))
+            return say(line + f"not estimable: separation ({', '.join(sep)} ok)")
+        o, olo, ohi, p = g[term]
+        cb, cg = ("+" if a > c else "-" if b < c else "none" for a, b, c in ((lo, hi, 0), (olo, ohi, 1)))
+        res.append((label, "same" if cb == cg else "differs"))
+        say(line + f"{o:6.2f} [{olo:.2f}, {ohi:.2f}] {p:7.2g}  " + (f"same ({cb})" if cb == cg else f"DIFFERS: bootstrap {cb}, odds ratio {cg}"))
+
+    F, Fr = grouped(rd("final/final.csv"), rd("fresh/fresh.csv"))
+    arm = lambda X: {m: X[X.method == m].assign(t=True) for m in ("V1", "baseline")}
+    side(f"paper (final.csv), V1 - baseline, all {F.case.nunique()} cases, ok", arm(F), W, two)
+    for name, gs, _ in EFFECT_GROUPS:
+        side(f"paper, {name}", arm(F[F.g.isin(gs)]), W, two)
+    for name, gs, _ in (EFFECT_GROUPS[0], EFFECT_GROUPS[5], EFFECT_GROUPS[6]):
+        side(f"fresh, {name}", arm(Fr[Fr.g.isin(gs)]), W, two)
+    abl = rd("ablation/ablation.csv").assign(t=True)
+    cf = {c: abl[abl.config == c] for c in ("- - R", "V - R", "- I R", "V I R")}
+    side("ablation (REOBSERVE on), cost with CV: V - R vs - - R", {"V1": cf["V - R"], "baseline": cf["- - R"]}, W, two)
+    side("ablation, cost with IMM: V I R vs - I R", {"V1": cf["V I R"], "baseline": cf["- I R"]}, W, two)
+    side("ablation, interaction cost x IMM", cf, {"V I R": 1, "- I R": -1, "V - R": -1, "- - R": 1},
+         {c: dict(V=v, I=i, VxI=v * i) for c, v, i in (("- - R", -.5, -.5), ("V - R", .5, -.5), ("- I R", -.5, .5), ("V I R", .5, .5))}, term="VxI")
+    rule, Mc = rd("rule/rule.csv"), rd("mechanism/mechanism.csv")
+    cells = {"F CV, M CV": rule[rule.config == "V1 CV"], "F CV, M IMM": Mc[Mc.cell == "F CV, M IMM"],
+             "F IMM, M CV": Mc[Mc.cell == "F IMM, M CV"], "F IMM, M IMM": rule[rule.config == "V1 IMM"]}
+    A = {k: runs(X, gr[k.split(",")[0][2:]], 10.0, par) for k, X in cells.items()}
+    c2 = {k: dict(F=f, M=m, FxM=f * m) for k, f, m in (("F CV, M CV", -.5, -.5), ("F CV, M IMM", -.5, .5), ("F IMM, M CV", .5, -.5),
+                                                       ("F IMM, M IMM", .5, .5))}
+    for t, name, k in (("F", "main effect of F", 1), ("M", "main effect of M", 1), ("FxM", "interaction F x M", 4)):
+        side(f"Exp. 2 {name}, first attempt (triggered)", A, {c: k * c2[c][t] for c in A}, c2, "ok1", True, t)
+    N = runs(rd("near_threshold/near_threshold.csv"), gr["IMM"], 10.0, par)
+    mov = N.group.isin(["turntable", "rolling"])
+    for name, m in (("static", N.group == "static"), (f"0.005 <= a <= {A_RULE:.4f}", mov & (N.a <= A_RULE)),
+                    (f"{A_RULE:.4f} < a <= 0.06", mov & (N.a > A_RULE))):
+        X = N[m]
+        side(f"Exp. 3 {name}, ok", {"V1": X[X.method == "V1"], "baseline": X[X.method == "baseline"]}, W, two)
+        side(f"Exp. 3 {name}, first attempt (triggered)", {"V1": X[X.method == "V1"], "baseline": X[X.method == "baseline"]}, W, two,
+             "ok1", True)
+    n = {k: [label for label, x in res if x == k] for k in ("same", "differs", "separation")}
+    say(f"  conclusions differ in {len(n['differs'])} of the {len(res) - len(n['separation'])} comparisons with an odds ratio"
+        + (": " + "; ".join(n["differs"]) if n["differs"] else "") + f"; not estimable (separation): {'; '.join(n['separation']) or 'none'}")
+
+    T = [c for c in CHECKS if c["boot"] is not None]
+    for c in T:
+        c["p"] = boot_p(c["boot"], c["pred"] if c["kind"] == "value" else 0.0)
+    q = multipletests([c["p"] for c in T], method="holm")[1]
+    say("")
+    say(f"  Holm over the {len(T)} primary checks with a bootstrap CI ({', '.join(c['id'] for c in CHECKS if c['boot'] is None)}: exact, no test). p: two-sided "
+        "bootstrap p from the draws of the check's CI,")
+    say("  for the conditional prediction (value checks) or 0 (1b, 3.1, 3.3, 3.5). Verdict at family-wise 5%: a value check is not met if")
+    say("  its Holm p < 0.05; 3.1 and 3.3 are not met, and 3.5 met, if the estimate is > 0 and the Holm p < 0.05; 1b keeps its rule.")
+    say(f"  {'id':10s} {'check':58s} {'null':>7s} {'p':>8s} {'Holm p':>8s}  verdict -> at family-wise 5%")
+    fw = {}
+    for c, h in zip(T, q):
+        k = c["kind"]
+        fw[c["id"]] = (c["met"] if k == "brier" else h >= 0.05 if k == "value" else not (c["est"] > 0 and h < 0.05) if k == "<=0"
+                       else c["est"] > 0 and h < 0.05)
+        say(f"  {c['id']:10s} {c['what']:58s} {c['fmt'](c['pred']) if k == 'value' else '0':>7s} {c['p']:8.3g} {h:8.3g}  "
+            f"{'met' if c['met'] else 'NOT MET'} -> {'met' if fw[c['id']] else 'NOT MET'}")
+    nm = [c["id"] for c in T if not c["met"]]
+    ch = [c["id"] for c in T if c["met"] != fw[c["id"]]]
+    vc = [c for c in T if c["kind"] == "value"]
+    say(f"  value checks with p < 0.05 exactly where the 95% CI excludes the prediction: {sum((c['p'] < 0.05) != c['met'] for c in vc)} of "
+        f"{len(vc)}")
+    say(f"  not met at family-wise 5%: {', '.join(i for i in fw if not fw[i]) or 'none'} ({sum(not fw[i] for i in nm)} of the {len(nm)} "
+        f"not met); verdicts that change: {', '.join(ch) or 'none'}")
     return L
 
 
@@ -839,7 +969,7 @@ def main(src):
     say("  'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script")
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
-    return L + phase2(src, models["C"], gr, gs)
+    return L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr)
 
 
 if __name__ == "__main__":
