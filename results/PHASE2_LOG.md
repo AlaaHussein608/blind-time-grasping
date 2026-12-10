@@ -87,3 +87,60 @@ The night runner (`code/phase2_run.sh`) appends its own lines to the progress li
     reached only when the squared acceleration underflows to 0 while `av < 0`. Then `-av / 0` is +inf and `np.minimum`
     keeps tau, so the target is the zero-acceleration limit. The line is unchanged since ce9d787; night 1 printed no
     such warning.
+
+## Analysis definitions (Step 3), fixed 2026-12-10 21:19 before any check was computed
+
+The runners printed only the ok counts per cell; no checked quantity had been computed. These fill the points the
+preregistration leaves open.
+
+1. **Primary checks.**
+   - Exp. 1 names its 18. Exps. 2-6 name none, so every prediction with a stated criterion counts:
+     - Exp. 2: 5 (`ok1` of the two new cells, main effects of F and M, interaction);
+     - Exp. 3: 6 (threshold rule × 3 groups, probabilistic rule × 3);
+     - Exp. 4: 4 (4a baseline, V1, change of the gain; 4b);
+     - Exp. 5: 12 (4 conditions × baseline change, V1 change, gain);
+     - Exp. 6: 3.
+   - 48 in all.
+   - Secondary (reported, not counted): Exp. 1 per-bin (36) and check d (4); the static failure pattern (Exp. 3);
+     the other quantities of each Analysis list.
+2. **Conditional prediction of a difference.** The same per-case contrast, computed with each triggered run's
+   predicted probability in place of its outcome (same runs, same cases).
+   - Growth: the sweep growth for Exp. 1 and 4b. Elsewhere, the natural-occlusion growth of the filter that makes the
+     estimate (F in Exp. 2).
+   - delta: (opening − 60) / 2 mm in Exp. 1, 5 mm in 4b, 10 mm elsewhere.
+   - Exp. 5 i: each run's prediction adds its seed's calibration bias at r = 0.5 m in quadrature to the median
+     error, as the pre-run number did.
+   - Pre-run numbers are reported, with whether each lies inside the CI; they do not decide met / not met.
+3. **Exp. 1b.** Met if the rule's Brier score is below that of a constant guess at the cell's own observed rate, as in
+   test 4. The case-bootstrap CI (2000, seed 0) of the Brier difference is reported with its width.
+4. **Exp. 1c.** Met if the sweep-growth limit at the opening's delta lies inside the 95% CI of the limit fitted on the
+   new runs (`RM.limit`). It does not depend on the blind times, so the pre-run and conditional predictions are the
+   same.
+5. **Contrasts, paired per case** (`ok1` of triggered runs; a case needs a triggered run in every arm):
+   - Exp. 2:
+     - F = ½[(F IMM, M CV − F CV, M CV) + (F IMM, M IMM − F CV, M IMM)];
+     - M likewise;
+     - interaction = (F IMM, M IMM − F IMM, M CV) − (F CV, M IMM − F CV, M CV).
+   - Exp. 4a, change of the gain: (V1 − baseline) with refresh minus (V1 − baseline) nominal.
+   - Exp. 5, gain: V1 − baseline under the condition, against the predicted gain level.
+6. **Exp. 6.**
+   - i. Met if all 166 reruns equal their original rows in every column except blind, e_p0, e_v0, wall_s and
+     placed. placed is not written by the current code, as in the identity check.
+   - ii. Met if the smallest new blind time is ≥ 0.040 s − 1e-9 (float rounding).
+   - iii. "About 0.13 s" is judged as a value: met if 0.13 lies inside the case-bootstrap 95% CI of the median of the
+     355 corrected blind times.
+7. **Static failure classes (Exp. 3)**, in this order:
+   - no IK goal;
+   - bump (ball_before_trigger or ball_other > 0);
+   - other contact (self or ground);
+   - timeout (no trigger);
+   - miss.
+
+   'no IK goal' is a class of its own because such a run records no trigger and would otherwise count as a timeout.
+   "The same pattern" means: V1 has more bumps than the baseline, no more failures in any other class, and neither
+   method has a miss.
+8. **'no IK goal' (the user's request, 2026-12-10).**
+   - Counted per arm of each comparison.
+   - Where two arms differ by more than 2 such runs, the comparison is redone as a check. The redo leaves out every
+     case × seed (× h) unit in which any arm ended with 'no IK goal'.
+   - Such runs record no trigger, so comparisons on triggered runs already leave them out of their own arm.
