@@ -40,6 +40,8 @@ EPS_ENV = 0.02                                  # ground margin, all other spher
 
 Q_HOME = np.array([0, 0, 0, -1.57079, 0, 1.57079, -0.7853])
 GRIPPER_OPEN, GRIPPER_CLOSED = 255.0, 0.0
+FINGER = 0.04                                   # finger opening [m per finger] the simulation starts at and the controller
+                                                # models (MPPI, posture selector); delta_matched.py: the commanded opening
 
 MODEL = mujoco.MjModel.from_xml_path(XML)
 Q_MIN = MODEL.jnt_range[:7, 0].copy()
@@ -136,7 +138,7 @@ class Sim:
     def reset(self, q0=Q_HOME, ball_x0=LANE_X0, t_phase=0.0):
         mujoco.mj_resetData(self.m, self.d)
         self.d.qpos[:7] = q0
-        self.d.qpos[7:9] = 0.04
+        self.d.qpos[7:9] = FINGER
         self.d.qpos[self.ball_q:self.ball_q + 7] = [ball_x0, LANE_Y, R_BALL, 1, 0, 0, 0]
         self.d.ctrl[:7] = q0
         self.d.ctrl[7] = GRIPPER_OPEN
@@ -247,19 +249,19 @@ def _quat2mat(q):
 class PandaFK:
     """Forward kinematics for N configurations at once, built from the MuJoCo model (same numbers).
     Layout: R[b, k] = column k of body b's rotation, shape (N,3); p[b] = body origin, shape (N,3).
-    Bodies: link1..link7, hand, left_finger, right_finger (fingers fixed open)."""
+    Bodies: link1..link7, hand, left_finger, right_finger (fingers fixed at FINGER)."""
 
     ARM = ["link1", "link2", "link3", "link4", "link5", "link6", "link7"]
 
-    def __init__(self, m=MODEL, finger_open=0.04):
+    def __init__(self, m=MODEL):
         self.pos = [m.body_pos[m.body(b).id].copy() for b in self.ARM]
         self.rot = [_quat2mat(m.body_quat[m.body(b).id]) for b in self.ARM]
         self.hand_pos = m.body_pos[m.body("hand").id].copy()
         self.hand_rot = _quat2mat(m.body_quat[m.body("hand").id])
         fl, fr = m.body("left_finger").id, m.body("right_finger").id
         Rl, Rr = _quat2mat(m.body_quat[fl]), _quat2mat(m.body_quat[fr])
-        self.fing = [(m.body_pos[fl] + Rl @ [0, finger_open, 0], Rl),     # slide joints along local y
-                     (m.body_pos[fr] + Rr @ [0, finger_open, 0], Rr)]
+        self.fing = [(m.body_pos[fl] + Rl @ [0, FINGER, 0], Rl),     # slide joints along local y
+                     (m.body_pos[fr] + Rr @ [0, FINGER, 0], Rr)]
         self.body_ids = [m.body(b).id for b in self.ARM + ["hand", "left_finger", "right_finger"]]
 
     @staticmethod
@@ -347,7 +349,7 @@ class PostureSelector:
 
     def _fk(self, q):
         self.d.qpos[:7] = q
-        self.d.qpos[7:9] = 0.04
+        self.d.qpos[7:9] = FINGER
         mujoco.mj_kinematics(self.m, self.d)
 
     def _tcp_pose(self):

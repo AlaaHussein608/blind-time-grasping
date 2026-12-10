@@ -285,13 +285,15 @@ class Vision:
     """Camera link + filter: Gilbert burst loss, latency, window search. model=None replays recorded frames (no renderer)."""
 
     def __init__(self, model=None, seed=0, jitter=JITTER_PX, latency=LATENCY, drop=DROP, burst=BURST, q=Q_ACC,
-                 sigma=SIGMA, min_area=MIN_AREA, calib=None, kf="cv", xray=None):
+                 sigma=SIGMA, min_area=MIN_AREA, calib=None, kf="cv", xray=None, kf2=None):
         self.model = model
         self.xray = xray                        # see-through camera, blind once the TCP is below this height above the ball [m]
         if xray is not None:
             self.ball_q, self.hand = model.jnt_qposadr[model.joint("ball_free").id], model.body("hand").id
         self.cam = None if model is None else Camera(model, jitter)
-        self.kf = {"cv": lambda: CVKF(q, sigma), "ctra": lambda: CTRAKF(sigma=sigma), "imm": lambda: IMMKF(sigma=sigma)}[kf]()
+        make = {"cv": lambda: CVKF(q, sigma), "ctra": lambda: CTRAKF(sigma=sigma), "imm": lambda: IMMKF(sigma=sigma)}
+        self.kf = make[kf]()
+        self.kf2 = make[kf2]() if kf2 else None   # second filter on the same frames (run_grasp.TARGET "imm" with a CV filter)
         self.calib = calib
         self.rng = np.random.default_rng(seed)
         self.jitter, self.latency, self.min_area = jitter, latency, min_area
@@ -321,6 +323,8 @@ class Vision:
         while self.queue and self.queue[0][0] <= now:
             _, t, xy = self.queue.pop(0)
             self.kf.update(t, xy)
+            if self.kf2 is not None:
+                self.kf2.update(t, xy)
 
     def tick(self, data):
         """Once per physics step."""
@@ -344,6 +348,9 @@ class Vision:
 
     def estimate(self, t):
         return self.kf.forecast(t) if self.kf.ready else None
+
+    def estimate2(self, t):
+        return self.kf2.forecast(t) if self.kf2.ready else None
 
 
 class Oracle:

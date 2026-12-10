@@ -61,6 +61,9 @@ HELD_TOL = 0.02                                 # ball centre within 2 cm of the
 T_MARGIN = 1.5                                  # segment duration = T_MARGIN x the shortest one within the limits
 H_REOBS, D_REOBS, N_REOBS = 0.15, 0.15, 3       # REOBSERVE: up (m), sideways (m), accepted camera frames needed
 REOBS = True                                    # False (ablation): after a missed grasp reopen and go straight to TRACK
+TARGET = None                                   # motion model of the MPPI target: None = the camera filter's (IMM: with its
+                                                # acceleration, CV: straight line); "cv": straight line; "imm": with the
+                                                # acceleration of an IMM on the same frames (mechanism.py)
 R_REACH = 0.72                                  # beyond this the ball is out of reach (measured top-down reach 0.75 m)
 N_IK, LAM = 40, 0.01                            # local IK (arc about the base axis): steps, damping
 IK_TOL = 5e-3                                   # goal IK: max TCP error [m]
@@ -363,6 +366,16 @@ class GraspController:
             self._set("DONE", t)
         return dv
 
+    def _target_acc(self, t, est):
+        """Ball acceleration for the MPPI target model (TARGET), None for a straight line."""
+        if TARGET == "cv":
+            return None
+        if TARGET == "imm" and len(est) == 4:                           # CV camera filter: the IMM on the same frames
+            est = self.vis.estimate2(t)
+            if est is None:
+                return None
+        return np.array([est[4], est[5], 0.0]) if len(est) == 6 else None
+
     def step(self):
         sim, ctrl, tgt = self.sim, self.ctrl, self.tgt
         t, q, qd = sim.robot_state()
@@ -375,7 +388,7 @@ class GraspController:
             p_ball, v_ball = np.array([est[0], est[1], C.R_BALL]), np.array([est[2], est[3], 0.0])
             self.p_est = p_ball
             if self.state in ("TRACK", "APPROACH", "GRASP", "REOBSERVE"):
-                tgt.update(t, q, p_ball, v_ball, np.array([est[4], est[5], 0.0]) if len(est) == 6 else None)
+                tgt.update(t, q, p_ball, v_ball, self._target_acc(t, est))
             dv = self._transitions(t, p_tcp, v_tcp, p_ball, v_ball)
 
         if self.tgt.q_star is None:                                      # ball not reachable yet: wait
@@ -469,7 +482,8 @@ def run(speed=0.0, x0=None, y0=C.LANE_Y, n=(1.0, 0.0), duration=18.0, seed=0, vi
     x0 = x0 if x0 is not None else (0.0 if speed == 0.0 else -0.15)
     sim = GraspSim(mode=mode, n=n, ball=ball)
     sim.reset(C.Q_HOME, ball_x0=x0, ball_y0=y0)
-    cam = vision.Oracle(sim) if kf == "oracle" else vision.Vision(sim.m, seed, jitter, latency, drop, calib=calib, kf=kf, xray=xray)
+    cam = vision.Oracle(sim) if kf == "oracle" else vision.Vision(sim.m, seed, jitter, latency, drop, calib=calib, kf=kf, xray=xray,
+                                                                kf2="imm" if TARGET == "imm" and kf == "cv" else None)
     gc = GraspController(sim, cam, seed=seed, approach=approach)
     n_steps = int(round(duration / C.T_CTRL))
     finished = lambda: gc.state == "DONE"

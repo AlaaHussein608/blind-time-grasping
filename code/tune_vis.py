@@ -64,6 +64,7 @@ R_REACH = 0.72                                  # reach circle about the base ax
 DURATION = 15.0                                 # + 5 s for a ball starting outside the reach circle
 KF = "imm"                                      # camera filter (ablate.py: "cv")
 XRAY = None                                     # sweep.py: see-through camera, blind below this TCP height [m]
+RUN_KW = {}                                     # extra keyword arguments of run_grasp.run (conditions.py: latency, calib)
 
 
 def reach_times(case):
@@ -221,7 +222,7 @@ def run_one(task):
     w0 = time.time()
     try:
         res, gc, sim = run_grasp.run(speed, x0, y0, n, duration=DURATION + 5.0 * (np.hypot(x0, y0) > R_REACH), seed=seed, viewer=False, verbose=False,
-                                     ball=ball, kf=KF, approach=approach, xray=XRAY)
+                                     ball=ball, kf=KF, approach=approach, xray=XRAY, **RUN_KW)
         lg = getattr(gc, "log_lift", sim.log)                   # up to the lift (no lift: no success anyway)
         clean = lg["self"] + lg["ground"] + lg["ball_other"] + lg["ball_before_trigger"] == 0
         rec.update({k: lg[k] for k in ("self", "ground", "ball_finger", "ball_other", "ball_before_trigger")})
