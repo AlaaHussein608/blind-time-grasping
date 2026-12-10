@@ -39,3 +39,9 @@ The night runner (`code/phase2_run.sh`) appends its own lines to the progress li
     three paper cases).
 - 2026-12-10 14:23 **Smoke tests** (`--quick`): `delta_matched.py` (4 runs), `mechanism.py` (4) and `near_threshold.py`
   (6) all ran without errors, and the first-contact columns are filled.
+- 2026-12-10 14:24 night 1: start delta_matched.py
+- 2026-12-10 16:46 night 1: end delta_matched.py (exit 0)
+- 2026-12-10 16:46 night 1: start mechanism.py
+- 2026-12-10 17:12 night 1: end mechanism.py (exit 0)
+- 2026-12-10 17:12 night 1: start near_threshold.py
+- 2026-12-10 17:50 night 1: end near_threshold.py (exit 0)
