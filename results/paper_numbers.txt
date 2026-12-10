@@ -249,3 +249,269 @@ Outline numbers with no source in the package
   'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script
   '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)
   'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package
+
+======================================================================================================================
+Phase 2: new runs checked against results/PREREGISTRATION_phase2.md (analysis definitions: results/PHASE2_LOG.md)
+======================================================================================================================
+  frozen rule: model C p_max 1.000, sigma 4.446 mm, delta_perp 16.295 mm; growth (e0 mm, v mm/s, a mm/s^2, s): natural CV 2.10, 15.69, 0.00, 1.16; natural IMM 1.30, 0.45, 13.76, 1.13; sweep CV 2.23, 3.25, 31.19, 1.07; sweep IMM 1.30, 0.00, 13.61, 1.03
+  met: the conditional prediction (the frozen rule on the new runs' blind times) lies inside the 95% CI; zero: the CI contains 0;
+  > 0: the CI lies above 0; <= 0: the CI does not lie entirely above 0; Brier: below a constant guess at the observed rate.
+  pre-run: the number in the preregistration (reported, not judged). Rates: case bootstrap, 2000 resamples; differences: paired
+  per case, boot_ci (20,000), Wilcoxon zsplit / pratt / wilcox. A 'no IK goal' run records no trigger: it is outside every
+  first-attempt rate of triggered runs and a failure in every rate of all runs.
+
+======================================================================================================================
+Phase 2, Exp. 1: finger tolerance, finger model matched (delta_matched/delta_matched.csv). 85 mm: a simulated hand widened beyond the Franka Hand's 80 mm; only the tolerance changes
+======================================================================================================================
+  CV 70 mm (delta 5 mm): 507 of 555 runs triggered (5 'no IK goal'), median blind 0.65 s
+    a. first attempt (triggered) 0.375 [0.262, 0.488] (width 0.226); conditional prediction 0.348: [1a CV 70] met; pre-run 0.350 inside the CI
+    b. Brier 0.2263 vs constant guess 0.2343: difference -0.0080 [-0.0217, +0.0176] (width 0.0393); AUC 0.611: [1b CV 70] met
+    c. blind-time limit (median error reaches 5 mm), new runs 0.34 s [0.18, 0.41] (width 0.23); sweep growth 0.33 s: [1c CV 70] met; pre-run 0.33 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.57 [0.42, 0.72] vs 0.58 (n 105)   0.4-0.6: 0.36 [0.23, 0.51] vs 0.39 (n 119)   0.6-0.8: 0.33 [0.20, 0.47] vs 0.30 (n 143)   0.8-1: 0.24 [0.12, 0.38] vs 0.22 (n 91)   1-1.2: 0.52 [0.19, 0.76] vs 0.16 not met (n 29)   1.2-inf: 0.15 [0.00, 0.50] vs 0.06 (n 20)
+  CV 75 mm (delta 7.5 mm): 507 of 555 runs triggered (7 'no IK goal'), median blind 0.65 s
+    a. first attempt (triggered) 0.479 [0.353, 0.596] (width 0.243); conditional prediction 0.472: [1a CV 75] met; pre-run 0.470 inside the CI
+    b. Brier 0.2298 vs constant guess 0.2496: difference -0.0198 [-0.0389, +0.0115] (width 0.0504); AUC 0.659: [1b CV 75] met
+    c. blind-time limit (median error reaches 7.5 mm), new runs 0.51 s [0.40, 0.62] (width 0.22); sweep growth 0.49 s: [1c CV 75] met; pre-run 0.49 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.73 [0.59, 0.85] vs 0.75 (n 107)   0.4-0.6: 0.53 [0.37, 0.69] vs 0.53 (n 119)   0.6-0.8: 0.38 [0.24, 0.54] vs 0.41 (n 144)   0.8-1: 0.34 [0.17, 0.52] vs 0.31 (n 92)   1-1.2: 0.50 [0.17, 0.76] vs 0.22 (n 26)   1.2-inf: 0.16 [0.02, 0.62] vs 0.10 (n 19)
+  CV 85 mm (delta 12.5 mm): 508 of 555 runs triggered (6 'no IK goal'), median blind 0.64 s
+    a. first attempt (triggered) 0.543 [0.423, 0.667] (width 0.244); conditional prediction 0.611: [1a CV 85] met; pre-run 0.610 inside the CI
+    b. Brier 0.2257 vs constant guess 0.2481: difference -0.0224 [-0.0441, +0.0115] (width 0.0556); AUC 0.686: [1b CV 85] met
+    c. blind-time limit (median error reaches 12.5 mm), new runs 0.71 s [0.57, 0.94] (width 0.37); sweep growth 0.71 s: [1c CV 85] met; pre-run 0.71 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.88 [0.78, 0.96] vs 0.89 (n 102)   0.4-0.6: 0.55 [0.39, 0.71] vs 0.69 (n 131)   0.6-0.8: 0.43 [0.28, 0.59] vs 0.56 (n 147)   0.8-1: 0.40 [0.21, 0.58] vs 0.43 (n 85)   1-1.2: 0.61 [0.30, 0.82] vs 0.32 (n 23)   1.2-inf: 0.15 [0.02, 0.56] vs 0.14 (n 20)
+  IMM 70 mm (delta 5 mm): 505 of 555 runs triggered (4 'no IK goal'), median blind 0.62 s
+    a. first attempt (triggered) 0.624 [0.522, 0.722] (width 0.199); conditional prediction 0.539: [1a IMM 70] met; pre-run 0.540 inside the CI
+    b. Brier 0.2302 vs constant guess 0.2347: difference -0.0044 [-0.0208, +0.0243] (width 0.0451); AUC 0.598: [1b IMM 70] met
+    c. blind-time limit (median error reaches 5 mm), new runs 0.73 s [0.64, 0.83] (width 0.20); sweep growth 0.74 s: [1c IMM 70] met; pre-run 0.74 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.68 [0.56, 0.78] vs 0.68 (n 114)   0.4-0.6: 0.69 [0.57, 0.80] vs 0.59 (n 131)   0.6-0.8: 0.67 [0.54, 0.78] vs 0.52 not met (n 135)   0.8-1: 0.58 [0.41, 0.74] vs 0.44 (n 72)   1-1.2: 0.41 [0.17, 0.64] vs 0.37 (n 27)   1.2-inf: 0.19 [0.00, 0.44] vs 0.19 (n 26)
+  IMM 75 mm (delta 7.5 mm): 508 of 555 runs triggered (2 'no IK goal'), median blind 0.61 s
+    a. first attempt (triggered) 0.772 [0.674, 0.860] (width 0.186); conditional prediction 0.701: [1a IMM 75] met; pre-run 0.700 inside the CI
+    b. Brier 0.1601 vs constant guess 0.1762: difference -0.0161 [-0.0383, +0.0126] (width 0.0509); AUC 0.663: [1b IMM 75] met
+    c. blind-time limit (median error reaches 7.5 mm), new runs 0.98 s [0.86, 1.13] (width 0.27); sweep growth 0.95 s: [1c IMM 75] met; pre-run 0.95 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.83 [0.74, 0.91] vs 0.85 (n 121)   0.4-0.6: 0.88 [0.77, 0.97] vs 0.76 not met (n 128)   0.6-0.8: 0.76 [0.64, 0.87] vs 0.69 (n 139)   0.8-1: 0.80 [0.64, 0.93] vs 0.59 not met (n 69)   1-1.2: 0.60 [0.35, 0.81] vs 0.50 (n 20)   1.2-inf: 0.16 [0.00, 0.42] vs 0.29 (n 31)
+  IMM 85 mm (delta 12.5 mm): 507 of 555 runs triggered (4 'no IK goal'), median blind 0.61 s
+    a. first attempt (triggered) 0.870 [0.792, 0.933] (width 0.141); conditional prediction 0.846: [1a IMM 85] met; pre-run 0.840 inside the CI
+    b. Brier 0.0898 vs constant guess 0.1132: difference -0.0234 [-0.0403, -0.0046] (width 0.0357); AUC 0.774: [1b IMM 85] met
+    c. blind-time limit (median error reaches 12.5 mm), new runs 1.37 s [1.17, 1.60] (width 0.42); sweep growth 1.28 s: [1c IMM 85] met; pre-run 1.28 inside the CI
+    per blind-time bin (secondary), observed [CI] vs conditional prediction: 0-0.4: 0.97 [0.93, 0.99] vs 0.97 (n 118)   0.4-0.6: 0.94 [0.84, 1.00] vs 0.91 (n 126)   0.6-0.8: 0.89 [0.80, 0.96] vs 0.84 (n 140)   0.8-1: 0.82 [0.68, 0.92] vs 0.76 (n 76)   1-1.2: 0.67 [0.47, 0.83] vs 0.66 (n 24)   1.2-inf: 0.26 [0.05, 0.47] vs 0.37 (n 23)
+  per-bin checks (secondary): 32 of 36 met
+  d (secondary). 70 mm, finger model matched minus unmatched (delta/delta.csv), paired per case over h and seeds; the rule predicts 0:
+    CV, first attempt, all runs: +2.0 pts [+0.2, +4.3] (width 4.1), 37 cases; Wilcoxon p zsplit 0.12, pratt 0.056, wilcox 0.071: not met (secondary)
+      no IK goal per arm: matched 5, unmatched 4
+    CV, ok, all runs: +2.5 pts [+0.5, +5.0] (width 4.5), 37 cases; Wilcoxon p zsplit 0.074, pratt 0.033, wilcox 0.042: not met (secondary)
+      no IK goal per arm: matched 5, unmatched 4
+    IMM, first attempt, all runs: +0.4 pts [-1.8, +2.5] (width 4.3), 37 cases; Wilcoxon p zsplit 0.51, pratt 0.46, wilcox 0.67: met (secondary)
+      no IK goal per arm: matched 4, unmatched 4
+    IMM, ok, all runs: +0.4 pts [-1.8, +2.5] (width 4.3), 37 cases; Wilcoxon p zsplit 0.51, pratt 0.46, wilcox 0.67: met (secondary)
+      no IK goal per arm: matched 4, unmatched 4
+
+======================================================================================================================
+Phase 2, Exp. 2: mechanism 2x2. F: filter of the estimate the controller uses; M: motion model of the MPPI target (mechanism/mechanism.csv; the F = M cells are rule/rule.csv V1 CV and V1 IMM)
+======================================================================================================================
+  F CV, M CV    first attempt (triggered) 0.442 [0.318, 0.566] (width 0.248), 154 of 185 runs; conditional prediction 0.506: fit data
+                first attempt (all runs) 0.368, ok 0.411; median blind 0.63 s; at the start of the blind phase median e_p0 2.3 mm, e_v0 13.2 mm/s; 'no IK goal' 5
+  F CV, M IMM   first attempt (triggered) 0.470 [0.349, 0.592] (width 0.243), 151 of 185 runs; conditional prediction 0.500: [2.1] met; pre-run 0.510 inside the CI
+                first attempt (all runs) 0.384, ok 0.422; median blind 0.61 s; at the start of the blind phase median e_p0 2.2 mm, e_v0 13.8 mm/s; 'no IK goal' 5
+  F IMM, M CV   first attempt (triggered) 0.748 [0.644, 0.850] (width 0.206), 159 of 185 runs; conditional prediction 0.747: [2.2] met; pre-run 0.760 inside the CI
+                first attempt (all runs) 0.643, ok 0.643; median blind 0.61 s; at the start of the blind phase median e_p0 1.4 mm, e_v0 3.7 mm/s; 'no IK goal' 2
+  F IMM, M IMM  first attempt (triggered) 0.781 [0.689, 0.862] (width 0.173), 160 of 185 runs; conditional prediction 0.762: fit data
+                first attempt (all runs) 0.676, ok 0.676; median blind 0.60 s; at the start of the blind phase median e_p0 1.3 mm, e_v0 3.8 mm/s; 'no IK goal' 1
+  F changes the estimate at the start of the blind phase, not only the forecast during it: median e_p0 and e_v0 F CV, M CV 2.3 mm, 13.2 mm/s;  F CV, M IMM 2.2 mm, 13.8 mm/s;  F IMM, M CV 1.4 mm, 3.7 mm/s;  F IMM, M IMM 1.3 mm, 3.8 mm/s
+  main effect of F (IMM - CV, mean over M), first attempt (triggered): +29.9 pts [+19.1, +40.9] (width 21.9), 32 cases (5 left out: no triggered run in every arm); Wilcoxon p zsplit 0.00012, pratt 0.00012, wilcox 0.00015; conditional prediction +25.1: [2.3] met; pre-run +25.7 inside the CI
+      no IK goal per arm: F CV, M CV 5, F CV, M IMM 5, F IMM, M CV 2, F IMM, M IMM 1; they differ by more than 2, so again without the 7 units with one: +30.4 [+19.7, +41.2], 32 cases, conditional prediction +25.5: met
+  main effect of M (IMM - CV, mean over F), first attempt (triggered): +2.7 pts [-1.0, +6.4] (width 7.4), 32 cases (5 left out: no triggered run in every arm); Wilcoxon p zsplit 0.16, pratt 0.16, wilcox 0.13; conditional prediction +0.5: [2.4] met; pre-run +0.0 inside the CI
+      no IK goal per arm: F CV, M CV 5, F CV, M IMM 5, F IMM, M CV 2, F IMM, M IMM 1; they differ by more than 2, so again without the 7 units with one: +2.5 [-1.6, +6.3], 32 cases, conditional prediction +0.2: met
+  interaction (M effect with F IMM minus with F CV), first attempt (triggered): -0.5 pts [-10.2, +8.6] (width 18.7), 32 cases (5 left out: no triggered run in every arm); Wilcoxon p zsplit 0.87, pratt 0.87, wilcox 0.88; conditional prediction +2.1: [2.5] met; pre-run +0.0 inside the CI
+      no IK goal per arm: F CV, M CV 5, F CV, M IMM 5, F IMM, M CV 2, F IMM, M IMM 1; they differ by more than 2, so again without the 7 units with one: -1.0 [-11.0, +8.4], 32 cases, conditional prediction +1.7: met
+
+======================================================================================================================
+Phase 2, Exp. 3: accelerations near the threshold, and static balls (near_threshold/near_threshold.csv, IMM, seeds 3-5)
+======================================================================================================================
+  static: 20 cases (static 20); median blind baseline 1.02 s, V1 0.68 s
+    threshold rule (<= 0), V1 - baseline in ok (all runs): -20.0 pts [-30.0, -10.0] (width 20.0), 20 cases; Wilcoxon p zsplit 0.0031, pratt 0.0017, wilcox 0.003: [3.1] met
+      no IK goal per arm: V1 0, baseline 0
+    probabilistic rule, V1 - baseline in first attempt (triggered): -17.5 pts [-28.9, -5.3] (width 23.7), 19 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 0.015, pratt 0.012, wilcox 0.029; conditional prediction +18.6: [3.2] NOT MET; pre-run +13.0 outside the CI
+      no IK goal per arm: V1 0, baseline 0
+  0.005 <= a <= 0.0247: 40 cases (turntable 20, rolling 20); median blind baseline 0.94 s, V1 0.56 s
+    threshold rule (<= 0), V1 - baseline in ok (all runs): +14.2 pts [+1.7, +26.7] (width 25.0), 40 cases; Wilcoxon p zsplit 0.027, pratt 0.021, wilcox 0.044: [3.3] NOT MET
+      no IK goal per arm: V1 1, baseline 0
+    probabilistic rule, V1 - baseline in first attempt (triggered): +19.0 pts [+7.4, +31.0] (width 23.6), 36 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0089, pratt 0.0066, wilcox 0.0099; conditional prediction +17.1: [3.4] met; pre-run +23.1 inside the CI
+      no IK goal per arm: V1 1, baseline 0
+      turntable only, ok (all runs): +26.7 pts [+10.0, +43.3] (width 33.3), 20 cases; Wilcoxon p zsplit 0.0089, pratt 0.007, wilcox 0.02: not met (secondary)
+      no IK goal per arm: V1 0, baseline 0
+      turntable only, first attempt (triggered): +26.7 pts [+10.0, +43.3] (width 33.3), 20 cases; Wilcoxon p zsplit 0.0089, pratt 0.007, wilcox 0.02; conditional prediction +15.9: met (secondary)
+      no IK goal per arm: V1 0, baseline 0
+      rolling only, ok (all runs): +1.7 pts [-15.0, +18.3] (width 33.3), 20 cases; Wilcoxon p zsplit 0.76, pratt 0.74, wilcox 0.76: met (secondary)
+      no IK goal per arm: V1 1, baseline 0
+      rolling only, first attempt (triggered): +9.4 pts [-4.2, +25.0] (width 29.2), 16 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.43, pratt 0.4, wilcox 0.31; conditional prediction +18.6: met (secondary)
+      no IK goal per arm: V1 1, baseline 0
+  0.0247 < a <= 0.06: 40 cases (turntable 20, rolling 20); median blind baseline 0.91 s, V1 0.59 s
+    threshold rule (> 0), V1 - baseline in ok (all runs): +35.0 pts [+21.7, +48.3] (width 26.7), 40 cases; Wilcoxon p zsplit 6.5e-05, pratt 5.6e-05, wilcox 8.8e-05: [3.5] met
+      no IK goal per arm: V1 0, baseline 2
+    probabilistic rule, V1 - baseline in first attempt (triggered): +41.0 pts [+26.1, +55.9] (width 29.7), 37 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 6e-05, pratt 5.5e-05, wilcox 8.3e-05; conditional prediction +15.3: [3.6] NOT MET; pre-run +15.3 outside the CI
+      no IK goal per arm: V1 0, baseline 2
+      turntable only, ok (all runs): +38.3 pts [+18.3, +56.7] (width 38.3), 20 cases; Wilcoxon p zsplit 0.0041, pratt 0.0039, wilcox 0.0062: met (secondary)
+      no IK goal per arm: V1 0, baseline 0
+      turntable only, first attempt (triggered): +40.4 pts [+19.3, +59.6] (width 40.4), 19 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0043, pratt 0.0042, wilcox 0.0062; conditional prediction +18.0: not met (secondary)
+      no IK goal per arm: V1 0, baseline 0
+      rolling only, ok (all runs): +31.7 pts [+13.3, +51.7] (width 38.3), 20 cases; Wilcoxon p zsplit 0.0084, pratt 0.0071, wilcox 0.0063: met (secondary)
+      no IK goal per arm: V1 0, baseline 2
+      rolling only, first attempt (triggered): +41.7 pts [+19.4, +63.9] (width 44.4), 18 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0062, pratt 0.0057, wilcox 0.0048; conditional prediction +12.4: not met (secondary)
+      no IK goal per arm: V1 0, baseline 2
+  static balls, outcome per method (60 runs each): baseline: ok 52, bump 5, other contact 0, timeout 3, miss 0, no IK goal 0;  V1: ok 40, bump 16, other contact 0, timeout 4, miss 0, no IK goal 0
+  the existing runs' pattern (every extra V1 failure a bump, no miss; secondary): not met
+  static bumps, V1: 16 runs; ball touched before the trigger in 16, by a non-finger link in 1; first robot-ball contact (controller state / robot body): APPROACH / left_finger 15, APPROACH / right_finger 1
+  static bumps, baseline: 5 runs; ball touched before the trigger in 5, by a non-finger link in 1; first robot-ball contact (controller state / robot body): APPROACH / left_finger 5
+
+======================================================================================================================
+Phase 2, Exp. 4: target refreshed every 20 ms tick (a: refresh/refresh.csv vs rule/rule.csv; b: refresh_delta/ vs Exp. 1, 70 mm IMM)
+======================================================================================================================
+  a. baseline IMM, refresh vs nominal: first attempt (triggered) 0.552 vs 0.549; median e_trig 12.4 vs 11.7 mm; median blind 0.95 vs 0.95 s
+      change, first attempt (triggered): +0.1 pts [-3.1, +3.4] (width 6.5), 34 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.99, pratt 0.99, wilcox 0.94; conditional prediction -0.3: [4.1] met; pre-run +0.0 inside the CI
+      no IK goal per arm: refresh 0, nominal 1
+      change, first attempt (all runs): +0.5 pts [-2.2, +3.2] (width 5.4), 37 cases; Wilcoxon p zsplit 0.77, pratt 0.68, wilcox 0.55: met (secondary)
+      no IK goal per arm: refresh 0, nominal 1
+      change, ok (all runs): +0.5 pts [-2.7, +3.8] (width 6.5), 37 cases; Wilcoxon p zsplit 0.79, pratt 0.74, wilcox 0.76: met (secondary)
+      no IK goal per arm: refresh 0, nominal 1
+  a. V1 IMM, refresh vs nominal: first attempt (triggered) 0.710 vs 0.781; median e_trig 3.7 vs 3.8 mm; median blind 0.60 vs 0.60 s
+      change, first attempt (triggered): -6.2 pts [-12.0, -1.1] (width 10.9), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.053, pratt 0.035, wilcox 0.061; conditional prediction +0.4: [4.2] NOT MET; pre-run +0.0 outside the CI
+      no IK goal per arm: refresh 0, nominal 1
+      change, first attempt (all runs): -5.4 pts [-10.8, -0.5] (width 10.3), 37 cases; Wilcoxon p zsplit 0.087, pratt 0.052, wilcox 0.071: not met (secondary)
+      no IK goal per arm: refresh 0, nominal 1
+      change, ok (all runs): -5.4 pts [-10.8, -0.5] (width 10.3), 37 cases; Wilcoxon p zsplit 0.087, pratt 0.052, wilcox 0.071: not met (secondary)
+      no IK goal per arm: refresh 0, nominal 1
+    a. change of the V1 - baseline gain, first attempt (triggered): -6.4 pts [-12.7, -0.3] (width 12.4), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.1, pratt 0.082, wilcox 0.042; conditional prediction +0.7: [4.3] NOT MET; pre-run +0.0 outside the CI
+      no IK goal per arm: V1 refresh 0, baseline refresh 0, V1 nominal 1, baseline nominal 1
+  a. exploratory (not preregistered), baseline IMM outcomes (runs), refresh vs nominal: ok 91 vs 90, bump 71 vs 70, timeout 19 vs 19, miss 4 vs 5, no IK goal 0 vs 1; ok fixed 5, broke 4, McNemar p = 1
+  a. exploratory (not preregistered), V1 IMM outcomes (runs), refresh vs nominal: ok 115 vs 125, bump 47 vs 35, timeout 23 vs 23, miss 0 vs 1, no IK goal 0 vs 1; ok fixed 4, broke 14, McNemar p = 0.031
+  b. delta 5 mm (70 mm, IMM, finger model matched), refresh vs Exp. 1: first attempt (triggered) 0.647 vs 0.624; median e_trig 3.9 vs 4.0 mm
+      change, first attempt (triggered): +2.9 pts [-0.9, +6.8] (width 7.7), 35 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.42, pratt 0.4, wilcox 0.2; conditional prediction +0.2: [4.4] met; pre-run +0.0 inside the CI
+      no IK goal per arm: refresh 3, Exp. 1 4
+
+======================================================================================================================
+Phase 2, Exp. 5: sensitivity, one condition at a time (sensitivity/sensitivity.csv vs rule/rule.csv)
+======================================================================================================================
+  nominal (rule.csv, fit data): first attempt (triggered) baseline 0.549, V1 0.781; predicted 0.609, 0.762
+  calibration error (vision.draw_calib, run seed): RMS bias at r = 0.5 m seed 3 5.0 mm, seed 4 3.1 mm, seed 5 2.4 mm, seed 6 5.4 mm, seed 7 0.8 mm
+  calib: first attempt (triggered) baseline 0.547, V1 0.761; ok 0.481, 0.654; median blind 0.96, 0.61 s; median e_trig 11.9, 5.5 mm
+      baseline: change vs nominal, first attempt (triggered): -2.1 pts [-7.2, +2.6] (width 9.9), 34 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.73, pratt 0.67, wilcox 0.44; conditional prediction -3.6: [5.1] met; pre-run -2.9 inside the CI
+      no IK goal per arm: calib 1, nominal 1
+      baseline: change vs nominal, ok (all runs; no prediction): -0.5 pts [-4.3, +3.2] (width 7.6), 37 cases; Wilcoxon p zsplit 0.92, pratt 0.9, wilcox 0.49: reported (secondary)
+      no IK goal per arm: calib 1, nominal 1
+      V1: change vs nominal, first attempt (triggered): -1.6 pts [-6.7, +3.6] (width 10.3), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.6, pratt 0.56, wilcox 0.53; conditional prediction -7.6: [5.2] NOT MET; pre-run -6.2 inside the CI
+      no IK goal per arm: calib 0, nominal 1
+      V1: change vs nominal, ok (all runs; no prediction): -2.2 pts [-7.0, +2.7] (width 9.7), 37 cases; Wilcoxon p zsplit 0.37, pratt 0.31, wilcox 0.44: reported (secondary)
+      no IK goal per arm: calib 0, nominal 1
+      gain V1 - baseline, first attempt (triggered): +20.9 pts [+9.1, +33.0] (width 23.9), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0055, pratt 0.0053, wilcox 0.0023; conditional prediction +11.1: [5.3] met; pre-run +12.0 inside the CI
+      no IK goal per arm: baseline 1, V1 0
+      gain V1 - baseline, ok (all runs; secondary): +17.3 pts [+6.5, +28.6] (width 22.2), 37 cases; Wilcoxon p zsplit 0.011, pratt 0.01, wilcox 0.003: met (secondary)
+      no IK goal per arm: baseline 1, V1 0
+  latency: first attempt (triggered) baseline 0.602, V1 0.722; ok 0.535, 0.632; median blind 0.97, 0.60 s; median e_trig 10.0, 4.1 mm
+      baseline: change vs nominal, first attempt (triggered): +4.0 pts [-1.5, +9.3] (width 10.7), 34 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.13, pratt 0.073, wilcox 0.22; conditional prediction -1.6: [5.4] NOT MET; pre-run +0.0 inside the CI
+      no IK goal per arm: latency 1, nominal 1
+      baseline: change vs nominal, ok (all runs; no prediction): +4.9 pts [+0.5, +9.2] (width 8.6), 37 cases; Wilcoxon p zsplit 0.11, pratt 0.05, wilcox 0.04: reported (secondary)
+      no IK goal per arm: latency 1, nominal 1
+      V1: change vs nominal, first attempt (triggered): -5.0 pts [-11.5, +1.1] (width 12.6), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.23, pratt 0.2, wilcox 0.21; conditional prediction -0.9: [5.5] met; pre-run +0.0 inside the CI
+      no IK goal per arm: latency 0, nominal 1
+      V1: change vs nominal, ok (all runs; no prediction): -4.3 pts [-10.3, +1.1] (width 11.4), 37 cases; Wilcoxon p zsplit 0.31, pratt 0.27, wilcox 0.21: reported (secondary)
+      no IK goal per arm: latency 0, nominal 1
+      gain V1 - baseline, first attempt (triggered): +11.2 pts [+0.5, +22.4] (width 22.0), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.091, pratt 0.088, wilcox 0.071; conditional prediction +15.9: [5.6] met; pre-run +15.4 inside the CI
+      no IK goal per arm: baseline 1, V1 0
+      gain V1 - baseline, ok (all runs; secondary): +9.7 pts [+0.0, +19.5] (width 19.5), 37 cases; Wilcoxon p zsplit 0.11, pratt 0.1, wilcox 0.054: met (secondary)
+      no IK goal per arm: baseline 1, V1 0
+  fps15: first attempt (triggered) baseline 0.537, V1 0.769; ok 0.486, 0.649; median blind 0.98, 0.60 s; median e_trig 11.7, 4.1 mm
+      baseline: change vs nominal, first attempt (triggered): -1.5 pts [-9.4, +6.1] (width 15.5), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.81, pratt 0.79, wilcox 0.8; conditional prediction -1.9: [5.7] met; pre-run -0.8 inside the CI
+      no IK goal per arm: fps15 2, nominal 1
+      baseline: change vs nominal, ok (all runs; no prediction): +0.0 pts [-5.9, +6.0] (width 11.9), 37 cases; Wilcoxon p zsplit 0.91, pratt 0.9, wilcox 0.95: reported (secondary)
+      no IK goal per arm: fps15 2, nominal 1
+      V1: change vs nominal, first attempt (triggered): -0.7 pts [-8.2, +6.8] (width 15.0), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.71, pratt 0.69, wilcox 0.86; conditional prediction +0.5: [5.8] met; pre-run -0.6 inside the CI
+      no IK goal per arm: fps15 1, nominal 1
+      V1: change vs nominal, ok (all runs; no prediction): -2.7 pts [-9.7, +3.8] (width 13.5), 37 cases; Wilcoxon p zsplit 0.47, pratt 0.42, wilcox 0.42: reported (secondary)
+      no IK goal per arm: fps15 1, nominal 1
+      gain V1 - baseline, first attempt (triggered): +22.6 pts [+12.1, +33.1] (width 21.0), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.00071, pratt 0.00058, wilcox 0.0011; conditional prediction +17.5: [5.9] met; pre-run +15.5 inside the CI
+      no IK goal per arm: baseline 2, V1 1
+      gain V1 - baseline, ok (all runs; secondary): +16.2 pts [+6.5, +25.9] (width 19.5), 37 cases; Wilcoxon p zsplit 0.0046, pratt 0.0033, wilcox 0.0043: met (secondary)
+      no IK goal per arm: baseline 2, V1 1
+  height2.5: first attempt (triggered) baseline 0.578, V1 0.783; ok 0.530, 0.703; median blind 0.97, 0.56 s; median e_trig 11.3, 3.2 mm
+      baseline: change vs nominal, first attempt (triggered): +3.3 pts [-2.1, +8.3] (width 10.3), 34 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.18, pratt 0.15, wilcox 0.1; conditional prediction -1.0: [5.10] met
+      no IK goal per arm: height2.5 2, nominal 1
+      baseline: change vs nominal, ok (all runs; no prediction): +4.3 pts [+0.0, +8.6] (width 8.6), 37 cases; Wilcoxon p zsplit 0.08, pratt 0.054, wilcox 0.038: reported (secondary)
+      no IK goal per arm: height2.5 2, nominal 1
+      V1: change vs nominal, first attempt (triggered): +1.8 pts [-3.8, +7.9] (width 11.7), 33 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.85, pratt 0.83, wilcox 0.97; conditional prediction +1.2: [5.11] met
+      no IK goal per arm: height2.5 1, nominal 1
+      V1: change vs nominal, ok (all runs; no prediction): +2.7 pts [-3.2, +9.2] (width 12.4), 37 cases; Wilcoxon p zsplit 0.7, pratt 0.67, wilcox 0.92: reported (secondary)
+      no IK goal per arm: height2.5 1, nominal 1
+      gain V1 - baseline, first attempt (triggered): +18.8 pts [+8.1, +29.7] (width 21.6), 35 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0052, pratt 0.0046, wilcox 0.0078; conditional prediction +17.9: [5.12] met
+      no IK goal per arm: baseline 2, V1 1
+      gain V1 - baseline, ok (all runs; secondary): +17.3 pts [+7.0, +27.6] (width 20.5), 37 cases; Wilcoxon p zsplit 0.0076, pratt 0.0068, wilcox 0.0082: met (secondary)
+      no IK goal per arm: baseline 2, V1 1
+
+======================================================================================================================
+Phase 2, Exp. 6: rerun of the 166 never-blind rows of final/final.csv from before the blind-time fix (neverblind_rerun/)
+======================================================================================================================
+  compared columns: method, ok, success, self, ground, ball_finger, ball_other, ball_before_trigger, e_trig, t_grasp, retries, error ('placed' is not written by the current code)
+  i. identical in every compared column: 166 of 166 runs; ok 148 of 166 (was 148): [6.1] met
+  ii. new blind times: min 0.046 s, median 0.066 s, quartiles 0.053-0.073 s (recorded before the fix: median 0.019 s): [6.2] met
+  iii. median blind time of the 355 triggered never-blind runs (the 189 rows with a recorded blind time >= 0.04 s + the reruns; the 189 alone: median 0.133 s): 0.073 s [0.073, 0.086] (width 0.013), was 0.059 s as recorded: [6.3] NOT MET; pre-run 0.130 outside the CI
+
+======================================================================================================================
+Phase 2: every primary check (met / not met on the conditional prediction; the pre-run number is reported, not judged)
+======================================================================================================================
+  id         check                                                      predicted  pre-run  observed            95% CI  width  verdict
+  1a CV 70   Exp. 1a CV 70 mm: first attempt (triggered)                    0.348    0.350     0.375    [0.262, 0.488]  0.226  met, pre-run inside
+  1b CV 70   Exp. 1b CV 70 mm: Brier, rule - constant guess                   < 0        -   -0.0080 [-0.0217, +0.0176] 0.0393  met
+  1c CV 70   Exp. 1c CV 70 mm: blind-time limit [s]                          0.33     0.33      0.34      [0.18, 0.41]   0.23  met, pre-run inside
+  1a CV 75   Exp. 1a CV 75 mm: first attempt (triggered)                    0.472    0.470     0.479    [0.353, 0.596]  0.243  met, pre-run inside
+  1b CV 75   Exp. 1b CV 75 mm: Brier, rule - constant guess                   < 0        -   -0.0198 [-0.0389, +0.0115] 0.0504  met
+  1c CV 75   Exp. 1c CV 75 mm: blind-time limit [s]                          0.49     0.49      0.51      [0.40, 0.62]   0.22  met, pre-run inside
+  1a CV 85   Exp. 1a CV 85 mm: first attempt (triggered)                    0.611    0.610     0.543    [0.423, 0.667]  0.244  met, pre-run inside
+  1b CV 85   Exp. 1b CV 85 mm: Brier, rule - constant guess                   < 0        -   -0.0224 [-0.0441, +0.0115] 0.0556  met
+  1c CV 85   Exp. 1c CV 85 mm: blind-time limit [s]                          0.71     0.71      0.71      [0.57, 0.94]   0.37  met, pre-run inside
+  1a IMM 70  Exp. 1a IMM 70 mm: first attempt (triggered)                   0.539    0.540     0.624    [0.522, 0.722]  0.199  met, pre-run inside
+  1b IMM 70  Exp. 1b IMM 70 mm: Brier, rule - constant guess                  < 0        -   -0.0044 [-0.0208, +0.0243] 0.0451  met
+  1c IMM 70  Exp. 1c IMM 70 mm: blind-time limit [s]                         0.74     0.74      0.73      [0.64, 0.83]   0.20  met, pre-run inside
+  1a IMM 75  Exp. 1a IMM 75 mm: first attempt (triggered)                   0.701    0.700     0.772    [0.674, 0.860]  0.186  met, pre-run inside
+  1b IMM 75  Exp. 1b IMM 75 mm: Brier, rule - constant guess                  < 0        -   -0.0161 [-0.0383, +0.0126] 0.0509  met
+  1c IMM 75  Exp. 1c IMM 75 mm: blind-time limit [s]                         0.95     0.95      0.98      [0.86, 1.13]   0.27  met, pre-run inside
+  1a IMM 85  Exp. 1a IMM 85 mm: first attempt (triggered)                   0.846    0.840     0.870    [0.792, 0.933]  0.141  met, pre-run inside
+  1b IMM 85  Exp. 1b IMM 85 mm: Brier, rule - constant guess                  < 0        -   -0.0234 [-0.0403, -0.0046] 0.0357  met
+  1c IMM 85  Exp. 1c IMM 85 mm: blind-time limit [s]                         1.28     1.28      1.37      [1.17, 1.60]   0.42  met, pre-run inside
+  2.1        Exp. 2 F CV, M IMM: first attempt (triggered)                  0.500    0.510     0.470    [0.349, 0.592]  0.243  met, pre-run inside
+  2.2        Exp. 2 F IMM, M CV: first attempt (triggered)                  0.747    0.760     0.748    [0.644, 0.850]  0.206  met, pre-run inside
+  2.3        Exp. 2 main effect of F                                        +25.1    +25.7     +29.9    [+19.1, +40.9]   21.9  met, pre-run inside
+  2.4        Exp. 2 main effect of M                                         +0.5     +0.0      +2.7      [-1.0, +6.4]    7.4  met, pre-run inside
+  2.5        Exp. 2 interaction F x M                                        +2.1     +0.0      -0.5     [-10.2, +8.6]   18.7  met, pre-run inside
+  3.1        Exp. 3 static: threshold rule, ok gain                          <= 0        -     -20.0    [-30.0, -10.0]   20.0  met
+  3.2        Exp. 3 static: probabilistic rule, gain                        +18.6    +13.0     -17.5     [-28.9, -5.3]   23.7  NOT MET, pre-run outside
+  3.3        Exp. 3 0.005 <= a <= 0.0247: threshold rule, ok gain            <= 0        -     +14.2     [+1.7, +26.7]   25.0  NOT MET
+  3.4        Exp. 3 0.005 <= a <= 0.0247: probabilistic rule, gain          +17.1    +23.1     +19.0     [+7.4, +31.0]   23.6  met, pre-run inside
+  3.5        Exp. 3 0.0247 < a <= 0.06: threshold rule, ok gain               > 0        -     +35.0    [+21.7, +48.3]   26.7  met
+  3.6        Exp. 3 0.0247 < a <= 0.06: probabilistic rule, gain            +15.3    +15.3     +41.0    [+26.1, +55.9]   29.7  NOT MET, pre-run outside
+  4.1        Exp. 4a baseline: refresh - nominal                             -0.3     +0.0      +0.1      [-3.1, +3.4]    6.5  met, pre-run inside
+  4.2        Exp. 4a V1: refresh - nominal                                   +0.4     +0.0      -6.2     [-12.0, -1.1]   10.9  NOT MET, pre-run outside
+  4.3        Exp. 4a change of the gain                                      +0.7     +0.0      -6.4     [-12.7, -0.3]   12.4  NOT MET, pre-run outside
+  4.4        Exp. 4b delta 5 mm: refresh - Exp. 1                            +0.2     +0.0      +2.9      [-0.9, +6.8]    7.7  met, pre-run inside
+  5.1        Exp. 5 calib, baseline: change vs nominal                       -3.6     -2.9      -2.1      [-7.2, +2.6]    9.9  met, pre-run inside
+  5.2        Exp. 5 calib, V1: change vs nominal                             -7.6     -6.2      -1.6      [-6.7, +3.6]   10.3  NOT MET, pre-run inside
+  5.3        Exp. 5 calib: gain V1 - baseline                               +11.1    +12.0     +20.9     [+9.1, +33.0]   23.9  met, pre-run inside
+  5.4        Exp. 5 latency, baseline: change vs nominal                     -1.6     +0.0      +4.0      [-1.5, +9.3]   10.7  NOT MET, pre-run inside
+  5.5        Exp. 5 latency, V1: change vs nominal                           -0.9     +0.0      -5.0     [-11.5, +1.1]   12.6  met, pre-run inside
+  5.6        Exp. 5 latency: gain V1 - baseline                             +15.9    +15.4     +11.2     [+0.5, +22.4]   22.0  met, pre-run inside
+  5.7        Exp. 5 fps15, baseline: change vs nominal                       -1.9     -0.8      -1.5      [-9.4, +6.1]   15.5  met, pre-run inside
+  5.8        Exp. 5 fps15, V1: change vs nominal                             +0.5     -0.6      -0.7      [-8.2, +6.8]   15.0  met, pre-run inside
+  5.9        Exp. 5 fps15: gain V1 - baseline                               +17.5    +15.5     +22.6    [+12.1, +33.1]   21.0  met, pre-run inside
+  5.10       Exp. 5 height2.5, baseline: change vs nominal                   -1.0        -      +3.3      [-2.1, +8.3]   10.3  met
+  5.11       Exp. 5 height2.5, V1: change vs nominal                         +1.2        -      +1.8      [-3.8, +7.9]   11.7  met
+  5.12       Exp. 5 height2.5: gain V1 - baseline                           +17.9        -     +18.8     [+8.1, +29.7]   21.6  met
+  6.1        Exp. 6 outcomes of the 166 reruns identical                      all        -       166                 -      -  met
+  6.2        Exp. 6 every new blind time >= 0.040 s [s, min]                  all        -     0.046                 -      -  met
+  6.3        Exp. 6 median blind time of the 355 runs [s]                   0.130    0.130     0.073    [0.073, 0.086]  0.013  NOT MET, pre-run outside
+  48 primary checks: 40 met, 8 not met; pre-run number inside the CI in 29 of 34. Differences in points, rates and Brier as fractions, limits and blind times in s
+  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: 2.3 Exp. 2 main effect of F: met -> without them met; 2.4 Exp. 2 main effect of M: met -> without them met; 2.5 Exp. 2 interaction F x M: met -> without them met
+  'no IK goal' in the Phase 2 runs (as in Limitations above):
+    delta_matched        28/3330 = 0.84% (largest per opening: 0.90%, '85')
+    mechanism            7/370 = 1.89% (largest per cell: 2.70%, 'F CV, M IMM')
+    near_threshold       3/600 = 0.50% (largest per method: 0.67%, 'baseline')
+    refresh              0/370 = 0.00% (largest per method: 0.00%, 'V1 IMM')
+    refresh_delta        3/555 = 0.54% (largest per h: 0.90%, '0.0')
+    sensitivity          8/1480 = 0.54% (largest per condition: 0.81%, 'fps15')
+    neverblind_rerun     0/166 = 0.00% (largest per method: 0.00%, 'never-blind')

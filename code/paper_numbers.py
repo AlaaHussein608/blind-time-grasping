@@ -13,6 +13,9 @@ lists the outline numbers that have no source in the package. Conventions:
                  the p-value depends on the treatment of zeros: zsplit (zeros share the ranks) and pratt are given,
                  and wilcox (zeros dropped, scipy's default and the source of the p-values in the outline) for reference
 paper_figs.py takes the rows of Fig. 6 from effect_rows() here, so the figure and this file agree.
+After these, the Phase 2 sections check the new runs against results/PREREGISTRATION_phase2.md (analysis definitions in
+results/PHASE2_LOG.md) and end with a table of every primary check; they come last so that the lines above keep their
+numbers.
 """
 import os
 import re
@@ -249,6 +252,318 @@ def setup():
             "  finger tolerance delta = (opening - ball diameter) / 2: 80 mm -> 10 mm, 70 mm (delta.py) -> 5 mm; the controller's "
             "finger model stays at 40 mm per finger in the delta test",
             f"  rule threshold 2 delta / T_b^2 (delta 10 mm, T_b 0.9 s): {A_RULE:.4f} m/s^2"]
+
+
+# ---------------------------------------------------------------- Phase 2 (results/PREREGISTRATION_phase2.md)
+CHECKS, IK_REDO = [], []                            # primary checks and the comparisons redone without 'no IK goal' units
+PTS, RATE = (lambda v: f"{100 * v:+.1f}"), (lambda v: f"{v:.3f}")
+
+
+def p_median(m, g, d, par):
+    """First-attempt success at median errors m [mm], averaged over the log-normal spread of g (as RM.p_success_tb)."""
+    x, w = RM._GH
+    w = w / w.sum()
+    return np.array([np.sum(w * RM.p_success(mi * np.exp(g["s"] * x), d, par)) for mi in np.atleast_1d(m)])
+
+
+def runs(X, g, d, par, bias=None):
+    """Runs X with ok1, the trigger flag t, the flag ik ('no IK goal') and, for triggered runs, the frozen rule's prediction
+    p from the blind time (growth g, tolerance d [mm]); bias [mm] per run is added in quadrature to the median error."""
+    X = X.assign(ok1=RM.first_attempt(X), t=X.blind.notna() & X.e_trig.notna(), p=np.nan,
+                 ik=X.error.fillna("").str.contains("no IK goal"))
+    m = RM.median_curve(g, X.blind[X.t].values)
+    X.loc[X.t, "p"] = p_median(m if bias is None else np.sqrt(m ** 2 + bias[X.t.values] ** 2), g, d, par)
+    return X
+
+
+def rate(X, col="ok1"):
+    """Rate pooled over the runs X, with its 95% percentile-bootstrap CI over the cases (RM.case_boot: 2000, seed 0)."""
+    b = RM.case_boot(X[["case", col]], lambda Y: Y[col].mean())
+    return X[col].mean(), np.percentile(b, 2.5), np.percentile(b, 97.5)
+
+
+def unit(X):
+    return X.case + "|" + X.seed.astype(str) + ("|" + X.h.astype(str) if "h" in X else "")
+
+
+def outcome(X):
+    """Outcome class of each run (columns of runs()): no IK goal, ok, bump (ball touched before the trigger or by a
+    non-finger link), other contact (self or ground), timeout (no trigger), miss."""
+    return pd.Series(np.select([X.ik, X.ok == 1, (X.ball_before_trigger > 0) | (X.ball_other > 0), (X.self > 0) | (X.ground > 0),
+                                X.t_grasp.isna()], ["no IK goal", "ok", "bump", "other contact", "timeout"], "miss"), index=X.index)
+
+
+def contrast(arms, w, col, trig, drop=()):
+    """Per case: the sum over the arms of w times the case's mean of col (over its triggered runs if trig), for the cases
+    with such runs in every arm; units in drop are left out of every arm. Returns the values and the cases left out."""
+    keep = lambda X: X[~unit(X).isin(drop) & (X.t | (not trig))]
+    M = pd.concat({k: keep(X).groupby("case")[col].mean() for k, X in arms.items()}, axis=1)
+    n = max(X.case.nunique() for X in arms.values())
+    M = M.dropna()
+    return sum(w[k] * M[k] for k in w), n - len(M)
+
+
+def judge(kind, pred, est, lo, hi):
+    """Met as preregistered: value inside the CI; zero: CI contains 0; > 0: CI above 0; <= 0: CI not entirely above 0;
+    brier: the rule's Brier score below the constant guess (est = difference)."""
+    return {"value": lambda: lo <= pred <= hi, "zero": lambda: lo <= 0 <= hi, ">0": lambda: lo > 0, "<=0": lambda: lo <= 0,
+            "brier": lambda: est < 0}[kind]()
+
+
+def record(cid, what, kind, pred, pre, est, lo, hi, fmt=PTS, met=None):
+    """Register a primary check; returns its verdict, with whether the pre-run number lies inside the CI."""
+    met = judge(kind, pred, est, lo, hi) if met is None else met
+    pre_in = None if pre is None or np.isnan(lo) else bool(lo <= pre <= hi)
+    CHECKS.append(dict(id=cid, what=what, kind=kind, pred=pred, pre=pre, est=est, lo=lo, hi=hi, met=bool(met), pre_in=pre_in, fmt=fmt))
+    return f"[{cid}] " + ("met" if met else "NOT MET") + ("" if pre_in is None else f"; pre-run {fmt(pre)} {'inside' if pre_in else 'outside'} the CI")
+
+
+def compare(L, name, arms, w, cid=None, kind="value", pre=None, col="ok1", trig=True, what=None):
+    """A paired comparison: the per-case contrast w of the arms, its mean, CI (boot_ci) and Wilcoxon p; on triggered runs
+    also the conditional prediction (the same contrast of p). Then the 'no IK goal' runs per arm and, if two arms differ by
+    more than 2, the comparison again without every unit in which an arm had one. cid: a primary check; kind None: no
+    prediction, reported only."""
+    def est(drop=()):
+        d, nd = contrast(arms, w, col, trig, drop)
+        return (d, nd, *boot_ci(d.values), contrast(arms, w, "p", True, drop)[0].mean() if trig else None)
+    d, nd, lo, hi, pred = est()
+    p = wilcoxon(d.values)
+    v = (record(cid, what or name, kind, pred, pre, d.mean(), lo, hi) if cid else "reported (secondary)" if kind is None else
+         ("met" if judge(kind, pred, d.mean(), lo, hi) else "not met") + " (secondary)")
+    L.append(f"  {name}: {PTS(d.mean())} pts [{PTS(lo)}, {PTS(hi)}] (width {100 * (hi - lo):.1f}), {len(d)} cases"
+             + (f" ({nd} left out: no {'triggered ' if trig else ''}run in every arm)" if nd else "")
+             + f"; Wilcoxon p zsplit {p['zsplit']:.2g}, pratt {p['pratt']:.2g}, wilcox {p['wilcox']:.2g}"
+             + ("" if pred is None else f"; conditional prediction {PTS(pred)}") + f": {v}")
+    k = {a: int(X.ik.sum()) for a, X in arms.items()}
+    s = "      no IK goal per arm: " + ", ".join(f"{a} {n}" for a, n in k.items())
+    if max(k.values()) - min(k.values()) > 2:
+        drop = pd.concat([unit(X[X.ik]) for X in arms.values()]).unique()
+        d2, _, lo2, hi2, pred2 = est(drop)
+        v2 = "reported" if kind is None else "met" if judge(kind, pred2, d2.mean(), lo2, hi2) else "not met"
+        s += (f"; they differ by more than 2, so again without the {len(drop)} units with one: {PTS(d2.mean())} [{PTS(lo2)}, "
+              f"{PTS(hi2)}], {len(d2)} cases" + ("" if pred2 is None else f", conditional prediction {PTS(pred2)}") + f": {v2}")
+        IK_REDO.append(f"{cid or 'secondary'} {what or name.strip()}: {v.split(';')[0].split('] ')[-1]} -> without them {v2}")
+    L.append(s)
+
+
+def phase2(src, par, gr, gs):
+    """The Phase 2 sections: every preregistered check of the new runs, then the table of the primary checks."""
+    import vision as V
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    CHECKS.clear()
+    IK_REDO.clear()
+    L = [head("Phase 2: new runs checked against results/PREREGISTRATION_phase2.md (analysis definitions: results/PHASE2_LOG.md)")]
+    say = L.append
+    say(f"  frozen rule: model C p_max {par['p_max']:.3f}, sigma {par['sigma']:.3f} mm, delta_perp {par['delta_perp']:.3f} mm; growth (e0 mm, "
+        "v mm/s, a mm/s^2, s): " + "; ".join(f"{n} {kf} {g[kf]['e0']:.2f}, {g[kf]['v']:.2f}, {g[kf]['a']:.2f}, {g[kf]['s']:.2f}"
+                                             for n, g in (("natural", gr), ("sweep", gs)) for kf in ("CV", "IMM")))
+    say("  met: the conditional prediction (the frozen rule on the new runs' blind times) lies inside the 95% CI; zero: the CI contains 0;")
+    say("  > 0: the CI lies above 0; <= 0: the CI does not lie entirely above 0; Brier: below a constant guess at the observed rate.")
+    say("  pre-run: the number in the preregistration (reported, not judged). Rates: case bootstrap, 2000 resamples; differences: paired")
+    say("  per case, boot_ci (20,000), Wilcoxon zsplit / pratt / wilcox. A 'no IK goal' run records no trigger: it is outside every")
+    say("  first-attempt rate of triggered runs and a failure in every rate of all runs.")
+
+    # ------------------------------------------------------------ Exp. 1
+    say(head("Phase 2, Exp. 1: finger tolerance, finger model matched (delta_matched/delta_matched.csv). 85 mm: a simulated hand widened "
+             "beyond the Franka Hand's 80 mm; only the tolerance changes"))
+    DM, Dl = rd("delta_matched/delta_matched.csv"), rd("delta/delta.csv")
+    pre_a = {("CV", 70): .35, ("CV", 75): .47, ("CV", 85): .61, ("IMM", 70): .54, ("IMM", 75): .70, ("IMM", 85): .84}
+    pre_c = {("CV", 70): .33, ("CV", 75): .49, ("CV", 85): .71, ("IMM", 70): .74, ("IMM", 75): .95, ("IMM", 85): 1.28}
+    sec = []
+    for kf in ("CV", "IMM"):
+        for o in (70, 75, 85):
+            d = (o - 60) / 2
+            X = runs(DM[(DM.opening == o) & (DM.kf == kf.lower())], gs[kf], d, par)
+            T = X[X.t]
+            say(f"  {kf} {o} mm (delta {d:g} mm): {len(T)} of {len(X)} runs triggered ({int(X.ik.sum())} 'no IK goal'), median blind "
+                f"{T.blind.median():.2f} s")
+            e, lo, hi = rate(T)
+            say(f"    a. first attempt (triggered) {e:.3f} [{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}); conditional prediction {T.p.mean():.3f}: "
+                + record(f"1a {kf} {o}", f"Exp. 1a {kf} {o} mm: first attempt (triggered)", "value", T.p.mean(), pre_a[kf, o], e, lo, hi, RATE))
+            br = lambda Y: np.mean((Y.p - Y.ok1) ** 2) - np.mean((Y.ok1.mean() - Y.ok1) ** 2)
+            b = RM.case_boot(T[["case", "p", "ok1"]], br)
+            e, lo, hi = br(T), np.percentile(b, 2.5), np.percentile(b, 97.5)
+            say(f"    b. Brier {np.mean((T.p - T.ok1) ** 2):.4f} vs constant guess {np.mean((T.ok1.mean() - T.ok1) ** 2):.4f}: difference {e:+.4f} "
+                f"[{lo:+.4f}, {hi:+.4f}] (width {hi - lo:.4f}); AUC {RM.scores(T.p, T.ok1)['auc']:.3f}: "
+                + record(f"1b {kf} {o}", f"Exp. 1b {kf} {o} mm: Brier, rule - constant guess", "brier", None, None, e, lo, hi, lambda v: f"{v:+.4f}"))
+            t, lo, hi = RM.limit(X, d)
+            say(f"    c. blind-time limit (median error reaches {d:g} mm), new runs {t:.2f} s [{lo:.2f}, {hi:.2f}] (width {hi - lo:.2f}); sweep "
+                f"growth {RM.t_limit(gs[kf], d):.2f} s: " + record(f"1c {kf} {o}", f"Exp. 1c {kf} {o} mm: blind-time limit [s]", "value",
+                                                                  RM.t_limit(gs[kf], d), pre_c[kf, o], t, lo, hi, lambda v: f"{v:.2f}"))
+            out = []
+            for i, Y in T.groupby(pd.cut(T.blind, T_BINS), observed=True):
+                e, lo, hi = rate(Y)
+                sec.append(lo <= Y.p.mean() <= hi)
+                out.append(f"{i.left:g}-{i.right:g}: {e:.2f} [{lo:.2f}, {hi:.2f}] vs {Y.p.mean():.2f}{'' if sec[-1] else ' not met'} (n {len(Y)})")
+            say("    per blind-time bin (secondary), observed [CI] vs conditional prediction: " + "   ".join(out))
+    say(f"  per-bin checks (secondary): {sum(sec)} of {len(sec)} met")
+    say("  d (secondary). 70 mm, finger model matched minus unmatched (delta/delta.csv), paired per case over h and seeds; the rule predicts 0:")
+    for kf in ("CV", "IMM"):
+        A = {"matched": runs(DM[(DM.opening == 70) & (DM.kf == kf.lower())], gs[kf], 5.0, par), "unmatched": runs(Dl[Dl.kf == kf.lower()], gs[kf], 5.0, par)}
+        for col, lab in (("ok1", "first attempt, all runs"), ("ok", "ok, all runs")):
+            compare(L, f"  {kf}, {lab}", A, {"matched": 1, "unmatched": -1}, kind="zero", col=col, trig=False)
+
+    # ------------------------------------------------------------ Exp. 2
+    say(head("Phase 2, Exp. 2: mechanism 2x2. F: filter of the estimate the controller uses; M: motion model of the MPPI target "
+             "(mechanism/mechanism.csv; the F = M cells are rule/rule.csv V1 CV and V1 IMM)"))
+    Mc, rule = rd("mechanism/mechanism.csv"), rd("rule/rule.csv")
+    cells = {"F CV, M CV": rule[rule.config == "V1 CV"], "F CV, M IMM": Mc[Mc.cell == "F CV, M IMM"],
+             "F IMM, M CV": Mc[Mc.cell == "F IMM, M CV"], "F IMM, M IMM": rule[rule.config == "V1 IMM"]}
+    A = {k: runs(X, gr[k.split(",")[0][2:]], 10.0, par) for k, X in cells.items()}
+    pre = {"F CV, M IMM": .51, "F IMM, M CV": .76}
+    for k, X in A.items():
+        T = X[X.t]
+        e, lo, hi = rate(T)
+        v = record(f"2.{1 + list(pre).index(k)}", f"Exp. 2 {k}: first attempt (triggered)", "value", T.p.mean(), pre[k], e, lo, hi, RATE) \
+            if k in pre else "fit data"
+        say(f"  {k:12s}  first attempt (triggered) {e:.3f} [{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}), {len(T)} of {len(X)} runs; "
+            f"conditional prediction {T.p.mean():.3f}: {v}")
+        say(f"                first attempt (all runs) {X.ok1.mean():.3f}, ok {X.ok.mean():.3f}; median blind {T.blind.median():.2f} s; at the start "
+            f"of the blind phase median e_p0 {1e3 * T.e_p0.median():.1f} mm, e_v0 {1e3 * T.e_v0.median():.1f} mm/s; 'no IK goal' {int(X.ik.sum())}")
+    ev = {k: (1e3 * X[X.t].e_p0.median(), 1e3 * X[X.t].e_v0.median()) for k, X in A.items()}
+    say("  F changes the estimate at the start of the blind phase, not only the forecast during it: median e_p0 and e_v0 " + ";  ".join(
+        f"{k} {p:.1f} mm, {v:.1f} mm/s" for k, (p, v) in ev.items()))
+    h = 0.5
+    compare(L, "main effect of F (IMM - CV, mean over M), first attempt (triggered)", A,
+            {"F IMM, M CV": h, "F IMM, M IMM": h, "F CV, M CV": -h, "F CV, M IMM": -h}, cid="2.3", pre=.257, what="Exp. 2 main effect of F")
+    compare(L, "main effect of M (IMM - CV, mean over F), first attempt (triggered)", A,
+            {"F CV, M IMM": h, "F IMM, M IMM": h, "F CV, M CV": -h, "F IMM, M CV": -h}, cid="2.4", pre=0.0, what="Exp. 2 main effect of M")
+    compare(L, "interaction (M effect with F IMM minus with F CV), first attempt (triggered)", A,
+            {"F IMM, M IMM": 1, "F IMM, M CV": -1, "F CV, M IMM": -1, "F CV, M CV": 1}, cid="2.5", pre=0.0, what="Exp. 2 interaction F x M")
+
+    # ------------------------------------------------------------ Exp. 3
+    say(head("Phase 2, Exp. 3: accelerations near the threshold, and static balls (near_threshold/near_threshold.csv, IMM, seeds 3-5)"))
+    N = runs(rd("near_threshold/near_threshold.csv"), gr["IMM"], 10.0, par)
+    mov = N.group.isin(["turntable", "rolling"])
+    G = {"static": N.group == "static", f"0.005 <= a <= {A_RULE:.4f}": mov & (N.a <= A_RULE), f"{A_RULE:.4f} < a <= 0.06": mov & (N.a > A_RULE)}
+    W, arm = {"V1": 1, "baseline": -1}, (lambda X: {"V1": X[X.method == "V1"], "baseline": X[X.method == "baseline"]})
+    for i, (name, kind, pre) in enumerate(zip(G, ("<=0", "<=0", ">0"), (.130, .231, .153))):
+        X = N[G[name]]
+        say(f"  {name}: {X.case.nunique()} cases ({', '.join(f'{g} {n}' for g, n in X.drop_duplicates('case').group.value_counts().items())}); "
+            f"median blind baseline {X[(X.method == 'baseline') & X.t].blind.median():.2f} s, V1 {X[(X.method == 'V1') & X.t].blind.median():.2f} s")
+        compare(L, f"  threshold rule ({kind.replace('<=', '<= ').replace('>', '> ')}), V1 - baseline in ok (all runs)", arm(X), W,
+                cid=f"3.{2 * i + 1}", kind=kind, col="ok", trig=False, what=f"Exp. 3 {name}: threshold rule, ok gain")
+        compare(L, "  probabilistic rule, V1 - baseline in first attempt (triggered)", arm(X), W, cid=f"3.{2 * i + 2}", pre=pre,
+                what=f"Exp. 3 {name}: probabilistic rule, gain")
+        for g in (("turntable", "rolling") if i else ()):
+            Y = X[X.group == g]
+            compare(L, f"    {g} only, ok (all runs)", arm(Y), W, kind=kind, col="ok", trig=False)
+            compare(L, f"    {g} only, first attempt (triggered)", arm(Y), W)
+    S = N[N.group == "static"]
+    S = S.assign(cls=outcome(S))
+    c = S.groupby("method").cls.value_counts().unstack(fill_value=0).reindex(
+        columns=["ok", "bump", "other contact", "timeout", "miss", "no IK goal"], fill_value=0)
+    say("  static balls, outcome per method (60 runs each): " + ";  ".join(f"{m}: " + ", ".join(f"{k} {int(c.loc[m, k])}" for k in c.columns)
+                                                                         for m in ("baseline", "V1")))
+    same = (c.loc["V1", "bump"] > c.loc["baseline", "bump"] and c.miss.sum() == 0 and
+            all(c.loc["V1", k] <= c.loc["baseline", k] for k in ("other contact", "timeout", "miss", "no IK goal")))
+    say(f"  the existing runs' pattern (every extra V1 failure a bump, no miss; secondary): {'met' if same else 'not met'}")
+    B = S[S.cls == "bump"]
+    for m, g in B.groupby("method"):
+        say(f"  static bumps, {m}: {len(g)} runs; ball touched before the trigger in {int((g.ball_before_trigger > 0).sum())}, by a non-finger "
+            f"link in {int((g.ball_other > 0).sum())}; first robot-ball contact (controller state / robot body): "
+            + ", ".join(f"{st} / {bd} {n}" for (st, bd), n in g.groupby(["touch_state", "touch_body"], dropna=False).size().items()))
+
+    # ------------------------------------------------------------ Exp. 4
+    say(head("Phase 2, Exp. 4: target refreshed every 20 ms tick (a: refresh/refresh.csv vs rule/rule.csv; b: refresh_delta/ vs Exp. 1, 70 mm IMM)"))
+    nom = {m: runs(rule[rule.config == f"{m} IMM"], gr["IMM"], 10.0, par) for m in ("baseline", "V1")}
+    Rf = rd("refresh/refresh.csv")
+    ref = {m: runs(Rf[Rf.method == f"{m} IMM"], gr["IMM"], 10.0, par) for m in ("baseline", "V1")}
+    for i, m in enumerate(("baseline", "V1")):
+        A = {"refresh": ref[m], "nominal": nom[m]}
+        say(f"  a. {m} IMM, refresh vs nominal: first attempt (triggered) {ref[m][ref[m].t].ok1.mean():.3f} vs {nom[m][nom[m].t].ok1.mean():.3f}; "
+            f"median e_trig {1e3 * ref[m].e_trig.median():.1f} vs {1e3 * nom[m].e_trig.median():.1f} mm; median blind "
+            f"{ref[m].blind.median():.2f} vs {nom[m].blind.median():.2f} s")
+        compare(L, "    change, first attempt (triggered)", A, {"refresh": 1, "nominal": -1}, cid=f"4.{i + 1}", pre=0.0,
+                what=f"Exp. 4a {m}: refresh - nominal")
+        compare(L, "    change, first attempt (all runs)", A, {"refresh": 1, "nominal": -1}, kind="zero", col="ok1", trig=False)
+        compare(L, "    change, ok (all runs)", A, {"refresh": 1, "nominal": -1}, kind="zero", col="ok", trig=False)
+    compare(L, "  a. change of the V1 - baseline gain, first attempt (triggered)",
+            {"V1 refresh": ref["V1"], "baseline refresh": ref["baseline"], "V1 nominal": nom["V1"], "baseline nominal": nom["baseline"]},
+            {"V1 refresh": 1, "baseline refresh": -1, "V1 nominal": -1, "baseline nominal": 1}, cid="4.3", pre=0.0, what="Exp. 4a change of the gain")
+    for m in ("baseline", "V1"):
+        n01, n10, p = mcnemar(pd.concat([ref[m].assign(arm="refresh"), nom[m].assign(arm="nominal")]), "arm", "nominal", "refresh")
+        o = pd.DataFrame({"refresh": outcome(ref[m]).value_counts(), "nominal": outcome(nom[m]).value_counts()}).fillna(0).astype(int)
+        say(f"  a. exploratory (not preregistered), {m} IMM outcomes (runs), refresh vs nominal: " + ", ".join(
+            f"{k} {o.refresh[k]} vs {o.nominal[k]}" for k in ("ok", "bump", "other contact", "timeout", "miss", "no IK goal") if k in o.index)
+            + f"; ok fixed {n01}, broke {n10}, McNemar p = {p:.2g}")
+    RD, E1 = (runs(X, gs["IMM"], 5.0, par) for X in (rd("refresh_delta/delta_matched.csv"), DM[(DM.opening == 70) & (DM.kf == "imm")]))
+    say(f"  b. delta 5 mm (70 mm, IMM, finger model matched), refresh vs Exp. 1: first attempt (triggered) {RD[RD.t].ok1.mean():.3f} vs "
+        f"{E1[E1.t].ok1.mean():.3f}; median e_trig {1e3 * RD.e_trig.median():.1f} vs {1e3 * E1.e_trig.median():.1f} mm")
+    compare(L, "    change, first attempt (triggered)", {"refresh": RD, "Exp. 1": E1}, {"refresh": 1, "Exp. 1": -1}, cid="4.4", pre=0.0,
+            what="Exp. 4b delta 5 mm: refresh - Exp. 1")
+
+    # ------------------------------------------------------------ Exp. 5
+    say(head("Phase 2, Exp. 5: sensitivity, one condition at a time (sensitivity/sensitivity.csv vs rule/rule.csv)"))
+    say(f"  nominal (rule.csv, fit data): first attempt (triggered) baseline {nom['baseline'][nom['baseline'].t].ok1.mean():.3f}, V1 "
+        f"{nom['V1'][nom['V1'].t].ok1.mean():.3f}; predicted {nom['baseline'].p.mean():.3f}, {nom['V1'].p.mean():.3f}")
+    b05 = {s: 1e3 * np.sqrt(tx ** 2 + ty ** 2 + 0.25 * (yaw ** 2 + sc ** 2)) for s in range(3, 8)
+           for tx, ty, yaw, sc in [V.draw_calib(np.random.default_rng(s))]}
+    say("  calibration error (vision.draw_calib, run seed): RMS bias at r = 0.5 m " + ", ".join(f"seed {s} {b:.1f} mm" for s, b in b05.items()))
+    Sn = rd("sensitivity/sensitivity.csv")
+    pre = {"calib": (-.029, -.062, .120), "latency": (0.0, 0.0, .154), "fps15": (-.008, -.006, .155), "height2.5": (None, None, None)}
+    for j, cond in enumerate(pre):
+        A = {}
+        for m in ("baseline", "V1"):
+            X = Sn[(Sn.condition == cond) & (Sn.method == f"{m} IMM")]
+            A[m] = runs(X, gr["IMM"], 10.0, par, X.seed.map(b05).values if cond == "calib" else None)
+        say(f"  {cond}: first attempt (triggered) baseline {A['baseline'][A['baseline'].t].ok1.mean():.3f}, V1 {A['V1'][A['V1'].t].ok1.mean():.3f}; "
+            f"ok {A['baseline'].ok.mean():.3f}, {A['V1'].ok.mean():.3f}; median blind {A['baseline'].blind.median():.2f}, {A['V1'].blind.median():.2f} s; "
+            f"median e_trig {1e3 * A['baseline'].e_trig.median():.1f}, {1e3 * A['V1'].e_trig.median():.1f} mm")
+        for i, m in enumerate(("baseline", "V1")):
+            compare(L, f"    {m}: change vs nominal, first attempt (triggered)", {cond: A[m], "nominal": nom[m]}, {cond: 1, "nominal": -1},
+                    cid=f"5.{3 * j + i + 1}", pre=pre[cond][i], what=f"Exp. 5 {cond}, {m}: change vs nominal")
+            compare(L, f"    {m}: change vs nominal, ok (all runs; no prediction)", {cond: A[m], "nominal": nom[m]}, {cond: 1, "nominal": -1},
+                    kind=None, col="ok", trig=False)
+        compare(L, "    gain V1 - baseline, first attempt (triggered)", A, W, cid=f"5.{3 * j + 3}", pre=pre[cond][2],
+                what=f"Exp. 5 {cond}: gain V1 - baseline")
+        compare(L, "    gain V1 - baseline, ok (all runs; secondary)", A, W, kind=">0", col="ok", trig=False)
+
+    # ------------------------------------------------------------ Exp. 6
+    say(head("Phase 2, Exp. 6: rerun of the 166 never-blind rows of final/final.csv from before the blind-time fix (neverblind_rerun/)"))
+    final = rd("final/final.csv")
+    nb = final[final.method == "never-blind"]
+    old = nb[nb.blind < 0.04].set_index(["case", "seed"])
+    new = rd("neverblind_rerun/neverblind_rerun.csv").set_index(["case", "seed"]).loc[old.index]
+    cols = [k for k in new.columns if k not in ("blind", "e_p0", "e_v0", "wall_s")]
+    eq = pd.DataFrame({k: (old[k] == new[k]) | (old[k].isna() & new[k].isna()) for k in cols})
+    n_same = int(eq.all(axis=1).sum())
+    say(f"  compared columns: {', '.join(cols)} ('placed' is not written by the current code)")
+    say(f"  i. identical in every compared column: {n_same} of {len(new)} runs" + ("" if n_same == len(new) else "; differing runs per column: "
+        + ", ".join(f"{k} {int((~eq[k]).sum())}" for k in cols if (~eq[k]).any())) + f"; ok {int(new.ok.sum())} of {len(new)} (was "
+        f"{int(old.ok.sum())}): " + record("6.1", "Exp. 6 outcomes of the 166 reruns identical", "exact", None, None, n_same, np.nan, np.nan,
+                                         lambda v: f"{v:.0f}", met=n_same == len(new)))
+    say(f"  ii. new blind times: min {new.blind.min():.3f} s, median {new.blind.median():.3f} s, quartiles {new.blind.quantile(.25):.3f}-"
+        f"{new.blind.quantile(.75):.3f} s (recorded before the fix: median {old.blind.median():.3f} s): "
+        + record("6.2", "Exp. 6 every new blind time >= 0.040 s [s, min]", "exact", None, None, new.blind.min(), np.nan, np.nan,
+                 lambda v: f"{v:.3f}", met=new.blind.min() >= 0.04 - 1e-9))
+    B = pd.concat([nb[nb.blind >= 0.04][["case", "blind"]], new.reset_index()[["case", "blind"]]]).dropna()
+    b = RM.case_boot(B, lambda Y: Y.blind.median())
+    e, lo, hi = B.blind.median(), np.percentile(b, 2.5), np.percentile(b, 97.5)
+    say(f"  iii. median blind time of the {len(B)} triggered never-blind runs (the {int((nb.blind >= 0.04).sum())} rows with a recorded blind time "
+        f">= 0.04 s + the reruns; the {int((nb.blind >= 0.04).sum())} alone: median {nb[nb.blind >= 0.04].blind.median():.3f} s): {e:.3f} s "
+        f"[{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}), was {nb.blind.median():.3f} s as recorded: "
+        + record("6.3", "Exp. 6 median blind time of the 355 runs [s]", "value", 0.13, 0.13, e, lo, hi, lambda v: f"{v:.3f}"))
+
+    # ------------------------------------------------------------ all primary checks
+    say(head("Phase 2: every primary check (met / not met on the conditional prediction; the pre-run number is reported, not judged)"))
+    kinds = {">0": "> 0", "<=0": "<= 0", "zero": "0", "brier": "< 0", "exact": "all"}
+    say(f"  {'id':10s} {'check':58s} {'predicted':>9s} {'pre-run':>8s} {'observed':>9s} {'95% CI':>17s} {'width':>6s}  verdict")
+    for c in CHECKS:
+        f = c["fmt"]
+        ci, wd = ("-", "-") if np.isnan(c["lo"]) else (f"[{f(c['lo'])}, {f(c['hi'])}]", f(c["hi"] - c["lo"]).lstrip("+"))
+        pred = kinds.get(c["kind"]) or f(c["pred"])
+        say(f"  {c['id']:10s} {c['what']:58s} {pred:>9s} {'-' if c['pre'] is None else f(c['pre']):>8s} {f(c['est']):>9s} {ci:>17s} {wd:>6s}  "
+            + ("met" if c["met"] else "NOT MET") + ("" if c["pre_in"] is None else f", pre-run {'inside' if c['pre_in'] else 'outside'}"))
+    n_pre = [c["pre_in"] for c in CHECKS if c["pre_in"] is not None]
+    say(f"  {len(CHECKS)} primary checks: {sum(c['met'] for c in CHECKS)} met, {sum(not c['met'] for c in CHECKS)} not met; pre-run number inside "
+        f"the CI in {sum(n_pre)} of {len(n_pre)}. Differences in points, rates and Brier as fractions, limits and blind times in s")
+    say("  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: " + ("; ".join(IK_REDO) or "none"))
+    say("  'no IK goal' in the Phase 2 runs (as in Limitations above):")
+    for name, D, key in (("delta_matched", DM, "opening"), ("mechanism", Mc, "cell"), ("near_threshold", N, "method"), ("refresh", Rf, "method"),
+                         ("refresh_delta", RD, "h"), ("sensitivity", Sn, "condition"), ("neverblind_rerun", new, "method")):
+        say(f"    {name:20s} {no_ik(D, key)}")
+    return L
 
 
 def main(src):
@@ -524,7 +839,7 @@ def main(src):
     say("  'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script")
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
-    return L
+    return L + phase2(src, models["C"], gr, gs)
 
 
 if __name__ == "__main__":

@@ -144,3 +144,43 @@ preregistration leaves open.
    - Where two arms differ by more than 2 such runs, the comparison is redone as a check. The redo leaves out every
      case × seed (× h) unit in which any arm ended with 'no IK goal'.
    - Such runs record no trigger, so comparisons on triggered runs already leave them out of their own arm.
+
+## Analysis (Step 3)
+
+- 2026-12-10 21:44 **Analysis done.**
+  - `code/paper_numbers.py` has new Phase 2 sections at the end. They fill `results/paper_numbers.txt` lines
+    252-517; lines 1-251 are unchanged. The table of all primary checks is at lines 459-507.
+  - 48 primary checks: 40 met and 8 not met (3.2, 3.3, 3.6, 4.2, 4.3, 5.2, 5.4, 6.3). The pre-run number lies inside
+    the CI in 29 of 34.
+  - 'no IK goal' (definition 8): arms differ by more than 2 only in Exp. 2 (5, 5, 2 and 1 runs). The main effects of
+    F and M and the interaction were redone without the 7 units; all three stay met (line 509).
+  - Figures: none changes. No figure script reads a Phase 2 folder. `paper_figs.py`, rerun into a scratch folder,
+    gives byte-identical PNGs.
+
+### Deviations from the preregistration and the definitions
+
+None in the 48 primary checks: each is computed as defined above. Changes and additions:
+
+1. Exp. 6 i. The first scratch run of the analysis left `method` out of the compared columns. It is now compared, as
+   definition 6 and the preregistration require. The result is unchanged: 166 of 166 identical.
+2. Exp. 5. The change vs nominal in `ok` (all runs) is in the preregistration's Analysis list but was missing from the
+   first scratch run; it is now reported. Exp. 5 states no prediction in `ok`, so these lines carry no verdict
+   (lines 398, 402, 411, 415, 424, 428, 437, 441).
+3. Added after the results were seen. These are labelled in the file and not counted:
+   - Exp. 4a, outcome classes per method and the exact McNemar test, refresh vs nominal (lines 384-385). Added
+     because 4.2 was not met, to see where V1 loses. With refresh, V1 IMM has 47 bumps vs 35; 4 runs were fixed and
+     14 broken (p = 0.031).
+   - Exp. 2, the median e_p0 next to e_v0 (line 318). The user asked for e_v0.
+   - Exp. 6 iii, the median of the 189 later rows alone (line 454).
+   - 'no IK goal' per Phase 2 run set (lines 510-517).
+
+### Reading the verdicts (not deviations)
+
+- 1b is judged on the point estimate, as definition 3 says. The CI of the Brier difference contains 0 in 5 of the 6
+  cells; only at IMM 85 mm does it lie below 0.
+- 5.4 misses by 0.1 points: the prediction is -1.6, the CI -1.5 to +9.3.
+- 6.3: the 166 reruns have a median of 0.066 s, while the preregistration assumed they would resemble the 189 later
+  rows (0.133 s).
+- The static pattern (secondary) is not met only because V1 has one more timeout (4 vs 3). Every other extra V1
+  failure is a bump, and there are no misses.
+- The 48 checks are not corrected for multiplicity.
