@@ -37,5 +37,28 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
 - **Output folders.** As in Phase 2: the new scripts write straight into their `results/` folders, and quick
   smoke-test runs go outside `results/`.
 
+- **Night commands** (2026-12-10 23:40). The search nights run with `--until 32` and `--until 64`, not `--trials 32`. These stop
+  when the study holds that many finished (complete or pruned) trials. In normal runs this is the same 32 trials per
+  night, and an interrupted night can be resumed with the same command without going past 64.
+
 ## Progress
 
+- 2026-12-10 23:40 **Options added, defaults unchanged.**
+  - The options:
+    - `fast_mppi.MPPI` / `mppi.MPPI`: `vmc`, `vmc_gamma`, `zeta`, `d_s`, `d_i`;
+    - `run_grasp` approach `"vmc"`;
+    - `tune_vis.py`: `--family vmc` and `--until`;
+    - `identity_check.py --out`.
+  - New scripts: `vmc_test.py` and `phase3_run.sh`.
+  - Checks in one process:
+    - With the term off, the new kernel equals the committed one bit for bit, in costs and states, at w_vis 0, 50
+      and 127.7.
+    - With the term on, the kernel matches a separate numpy implementation of the preregistered formula (largest
+      relative difference 3.4e-14). This was tested on three parameter sets, each with 64 rollouts × 30 steps.
+  - Identity check: 5 of 5 existing rows rerun identical in all 17-18 compared columns
+    (`results/identity_check_phase3/comparison.txt`).
+- 2026-12-10 23:40 **Smoke tests** (`--quick`, written outside `results/`, not used for any choice):
+  - `tune_vis.py --family vmc` ran 2 trials × 4 cases, then the selection on seed 2: 16 runs, 185 s. The first trial
+    ran with exactly the logged values (w 1, gamma 3, zeta 1, d_s 0.05, d_i − d_s 0.25).
+  - `vmc_test.py` ran 2 runs. The first-contact columns are filled.
+  - No errors or exceptions.

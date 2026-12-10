@@ -30,7 +30,8 @@ States (plan Steps 5.1-5.6):
             (RETURN_UP, as LIFT), then quintic to the home posture (RETURN), DONE
 Approach variants (GraspController approach=): "dbpf" default; "vis" adds the MPPI line-of-sight cost (W_VIS) so the
 hand keeps out of the camera ray to the ball; "vis2" = "vis" with tight visibility radii (visual meshes) and the same
-visibility term (GAMMA_VIS) in the posture selector.
+visibility term (GAMMA_VIS) in the posture selector; "vmc" = "vis" with the VMC-like line-of-sight term of Phase 3
+(results/PREREGISTRATION_phase3.md) in place of the gated one, weight W_VIS (its parameters: the MPPI factory).
 Success = the ball stays in the hand during the lift and is >= 10 cm up at its end (Phase 7 SR).
 """
 
@@ -166,7 +167,7 @@ class GraspController:
         self.approach = approach
         self.vis = sim.camera = vision
         self.tgt = C.Target(gamma=C.GAMMA_VIS if approach == "vis2" else 0.0)
-        self.ctrl = MPPI(seed=seed, vis_tight=approach == "vis2")
+        self.ctrl = MPPI(seed=seed, vis_tight=approach == "vis2", **({"vmc": True} if approach == "vmc" else {}))
         self.mk = copy.deepcopy(sim.m)                                 # collision model: obstacles inflated by MARGIN
         self.obst = ~sim.robot_geom & (np.arange(sim.m.ngeom) != sim.ball_geom) & (np.arange(sim.m.ngeom) != sim.floor_geom)
         self.mk.geom_margin[self.obst] = MARGIN
@@ -398,7 +399,7 @@ class GraspController:
             alpha = C.ALPHA_V if self.state == "APPROACH" else 0.0
             v_ref = v_ball + alpha * tgt.R_g[:, 2]
             p_tar = tgt.horizon(ctrl.H)
-            ctrl.w_vis = W_VIS if self.approach in ("vis", "vis2") and self.state in ("TRACK", "APPROACH", "REOBSERVE") else 0.0
+            ctrl.w_vis = W_VIS if self.approach in ("vis", "vis2", "vmc") and self.state in ("TRACK", "APPROACH", "REOBSERVE") else 0.0
             if self.state == "REOBSERVE":
                 u = -p_ball[:2] / np.linalg.norm(p_ball[:2])
                 p_tar = p_tar + H_REOBS * np.array([0.0, 0.0, 1.0]) + D_REOBS * np.append(u, 0.0)

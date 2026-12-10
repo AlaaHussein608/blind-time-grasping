@@ -9,13 +9,17 @@ class MPPI:
     # l2=0.5, l3=1, a1=1.0, a2=(10, 10, 5), w_qd=0.3
     def __init__(self, K=400, H=30, dt=C.T_CTRL, lam=0.655, sigma=0.482, knots=3,
                  l1=1.0, l2=0.7519, l3=0.5097, a1=0.3476, a2=(12.27, 16.53, 6.478),
-                 w_qd=0.0704, w_env=1e4, w_self=1e4, w_lim=1e3, selfcol="selfcol_net.npz", self_every=2, seed=0, w_vis=0.0, m_vis=0.01, h_in=0.06, h_out=0.12, vis_tight=False):
+                 w_qd=0.0704, w_env=1e4, w_self=1e4, w_lim=1e3, selfcol="selfcol_net.npz", self_every=2, seed=0, w_vis=0.0, m_vis=0.01, h_in=0.06, h_out=0.12, vis_tight=False,
+                 vmc=False, vmc_gamma=3.0, zeta=1.0, d_s=0.05, d_i=0.30):
         self.K, self.H, self.dt = K, H, dt
         self.lam, self.sigma = lam, sigma
         self.l1, self.l2, self.l3 = l1, l2, l3
         self.a1, self.a2 = a1, np.asarray(a2, float)             # a2 per target-frame axis (x, y, approach z)
         self.w_qd, self.w_env, self.w_self, self.w_lim = w_qd, w_env, w_self, w_lim
         self.w_vis, self.m_vis, self.h_in, self.h_out = w_vis, m_vis, h_in, h_out   # line-of-sight cost (fast_mppi only)
+        # Phase 3 (results/PREREGISTRATION_phase3.md): vmc = the VMC-like line-of-sight term in place of the gated one,
+        # weight w_vis (alpha 0.1^gamma), exponent vmc_gamma, damper gain zeta, stopping and influence distances d_s, d_i
+        self.vmc, self.vmc_gamma, self.zeta, self.d_s, self.d_i = vmc, vmc_gamma, zeta, d_s, d_i
         tk = np.linspace(0, H - 1, knots)
         self.interp = np.array([np.interp(np.arange(H), tk, e) for e in np.eye(knots)]).T   # (H, knots)
         self.knots = knots

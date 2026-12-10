@@ -1,0 +1,19 @@
+identity check: 5 existing rows rerun with every new option at its default
+
+rule/rule.csv  config V1 IMM  case turn_c0.45,0_r0.25_s0.1_a90_1  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.4459999999999509 | 0.4459999999999509  e_trig 0.005160142203814825 | 0.005160142203814825  t_grasp 1.6799999999999258 | 1.6799999999999258   (original | rerun; wall_s 8.8 | 15.6)
+rule/rule.csv  config baseline CV  case free_s0.02_x-0.15_y0.5_n1,0  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 1.3399999999998635 | 1.3399999999998635  e_trig 0.008349260172868694 | 0.008349260172868694  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 12.3 | 15.9)
+delta/delta.csv  kf cv, h 0.06  case free_s0.08_x-0.15_y0.5_n1,0  seed 3
+  18 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.8729999999999041 | 0.8729999999999041  e_trig 0.012082226054431676 | 0.012082226054431676  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 8.4 | 11.8)
+sweep/sweep.csv  kf imm, h 0.1  case free_s0.08_x-0.15_y0.5_n1,0  seed 3
+  18 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 1.0129999999998887 | 1.0129999999998887  e_trig 0.015300350289518452 | 0.015300350289518452  t_grasp 2.27999999999986 | 2.27999999999986   (original | rerun; wall_s 7.9 | 13.7)
+fresh/fresh.csv  method V1, a 0.0  case line_s0.0_x0.624_y0.241_n1.0,0.0  seed 3
+  18 columns compared: all identical
+  ok 0 | 0  success 1 | 1  retries 0 | 0  blind 0.6859999999999247 | 0.6859999999999247  e_trig 0.0008543463207734841 | 0.0008543463207734841  t_grasp 2.4199999999998445 | 2.4199999999998445   (original | rerun; wall_s 13.4 | 17.4)
+
+5 of 5 rows identical in every compared column

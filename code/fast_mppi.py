@@ -20,14 +20,17 @@ import mppi
 
 @nb.njit(parallel=True, cache=True)
 def rollout_cost(q0, qd0, U, dt, ddq, dq, qmin, qmax, pos, rot, hpos, hrot, fpos, frot, tcp_off,
-                 sb, so, sr, se, p_tar, R_tar, v_ref, q_star, a1, a2, l1, l2, l3, w_qd, w_env, w_lim, Q, cam, w_vis, m_vis, h_in, h_out, r_ball, vr):
+                 sb, so, sr, se, p_tar, R_tar, v_ref, q_star, a1, a2, l1, l2, l3, w_qd, w_env, w_lim, Q, cam, w_vis, m_vis, h_in, h_out, r_ball, vr,
+                 vmc, vmc_gamma, zeta, d_s, d_i, gap0):
     """mppi.MPPI._rollout + _cost without the self-collision term. U (K,H,7) is clipped in place, Q (K,H,7)
-    receives the rollout states; returns the cost of every state (K,H)."""
+    receives the rollout states; returns the cost of every state (K,H). vmc: the VMC-like line-of-sight term
+    (results/PREREGISTRATION_phase3.md) in place of the gated one; gap0: the sphere gaps at the current configuration."""
     K, H = U.shape[0], U.shape[1]
     c = np.empty((K, H))
     for k in nb.prange(K):
         q = q0.copy()
         qd = qd0.copy()
+        gap_prev = gap0.copy()
         R = np.empty((10, 3, 3))
         p = np.empty((10, 3))
         A = np.empty((3, 3))
@@ -106,7 +109,7 @@ def rollout_cost(q0, qd0, U, dt, ddq, dq, qmin, qmax, pos, rot, hpos, hrot, fpos
                 env += max(0.0, se[s] - (cz - sr[s]))
             c[k, t] = (l1 * (f_rot + f_pos) + l2 * f_vel + l3 * f_post + w_qd * f_qd
                        + w_env * env + w_lim * lim)
-            if w_vis > 0.0:                                       # line of sight cam -> top of the ball, gated by the TCP height
+            if w_vis > 0.0 and not vmc:                           # line of sight cam -> top of the ball, gated by the TCP height
                 g = min(max((pt[2] - p_tar[t, 2] - h_in) / (h_out - h_in), 0.0), 1.0)
                 ax, ay, az = p_tar[t, 0] - cam[0], p_tar[t, 1] - cam[1], p_tar[t, 2] + r_ball - cam[2]
                 aa = ax * ax + ay * ay + az * az
@@ -120,6 +123,23 @@ def rollout_cost(q0, qd0, U, dt, ddq, dq, qmin, qmax, pos, rot, hpos, hrot, fpos
                     d = np.sqrt((sx - u * ax) ** 2 + (sy - u * ay) ** 2 + (sz - u * az) ** 2)
                     vis += max(0.0, vr[s] + r_ball + m_vis - d)
                 c[k, t] += w_vis * g * vis
+            if w_vis > 0.0 and vmc:                               # VMC-like term (He et al. 2022, eqs. 7-12 and 17)
+                ax, ay, az = p_tar[t, 0] - cam[0], p_tar[t, 1] - cam[1], p_tar[t, 2] + r_ball - cam[2]
+                aa = ax * ax + ay * ay + az * az
+                eps = 0.0                                         # smallest slack meeting the damper of every sphere
+                for s in range(sb.shape[0]):
+                    b = sb[s]
+                    sx = p[b, 0] + R[b, 0, 0] * so[s, 0] + R[b, 0, 1] * so[s, 1] + R[b, 0, 2] * so[s, 2] - cam[0]
+                    sy = p[b, 1] + R[b, 1, 0] * so[s, 0] + R[b, 1, 1] * so[s, 1] + R[b, 1, 2] * so[s, 2] - cam[1]
+                    sz = p[b, 2] + R[b, 2, 0] * so[s, 0] + R[b, 2, 1] * so[s, 1] + R[b, 2, 2] * so[s, 2] - cam[2]
+                    u = min(max((sx * ax + sy * ay + sz * az) / aa, 0.0), 1.0)
+                    gap = np.sqrt((sx - u * ax) ** 2 + (sy - u * ay) ** 2 + (sz - u * az) ** 2) - vr[s]   # eq. 7
+                    if gap < d_i:                                 # approach speed (eq. 8) above the damper bound (11, 12)
+                        eps = max(eps, (gap_prev[s] - gap) / dt - zeta * (gap - d_s) / (d_i - d_s))
+                    gap_prev[s] = gap
+                ex, ey, ez = pt[0] - p_tar[t, 0], pt[1] - p_tar[t, 1], pt[2] - p_tar[t, 2]
+                lam = w_vis * (np.sqrt(ex * ex + ey * ey + ez * ez) / 0.1) ** vmc_gamma   # eq. 17, w_vis = alpha 0.1^gamma
+                c[k, t] += 0.5 * lam * eps * eps                  # the slack term of eq. 4a
     return c
 
 
@@ -136,16 +156,29 @@ class MPPI(mppi.MPPI):
         self.cam = np.array(C.MODEL.cam_pos[C.MODEL.camera("overhead").id])   # world position (camera on the world body)
         self._costs(z, z, np.zeros((1, self.H, 7)), np.zeros((self.H, 3)), np.eye(3), np.zeros(3), z)
 
-    def _costs(self, q0, qd0, U, p_tar, R_tar, v_ref, q_star):
-        """Kernel call with fixed argument types (one compiled version). Returns costs (K,H), states (K,H,7)."""
+    def _costs(self, q0, qd0, U, p_tar, R_tar, v_ref, q_star, gap0=None):
+        """Kernel call with fixed argument types (one compiled version). Returns costs (K,H), states (K,H,7).
+        gap0: the sphere gaps of the VMC-like term at the current configuration (None: the term is off)."""
         a = lambda x: np.ascontiguousarray(x, dtype=np.float64)
         Q = np.empty(U.shape)
         c = rollout_cost(a(q0), a(qd0), U, float(self.dt), C.DDQ_LIM, C.DQ_LIM, C.Q_MIN, C.Q_MAX,
                          *self._kin, *self._sph, a(p_tar), a(R_tar), a(v_ref), a(q_star), float(self.a1),
                          a(self.a2), float(self.l1), float(self.l2), float(self.l3), float(self.w_qd),
                          float(self.w_env), float(self.w_lim), Q, self.cam, float(self.w_vis), float(self.m_vis),
-                         float(self.h_in), float(self.h_out), C.R_BALL, a(self.vis_r))
+                         float(self.h_in), float(self.h_out), C.R_BALL, a(self.vis_r),
+                         bool(self.vmc), float(self.vmc_gamma), float(self.zeta), float(self.d_s), float(self.d_i),
+                         a(np.zeros(len(self.vis_r)) if gap0 is None else gap0))
         return c, Q
+
+    def _gap0(self, q0, p_ball):
+        """Gaps of the spheres to the line of sight (camera -> top of the ball at p_ball) at configuration q0: the
+        step before the rollout's first, for the approach speed of the VMC-like term."""
+        R, p = self.fk(np.asarray(q0, float)[None])
+        cen = p[self.sph_body, 0] + np.einsum("skj,sk->sj", R[self.sph_body, :, 0], self.sph_off)
+        a = np.array([p_ball[0], p_ball[1], p_ball[2] + C.R_BALL]) - self.cam
+        s = cen - self.cam
+        u = np.clip(s @ a / (a @ a), 0.0, 1.0)
+        return np.linalg.norm(s - u[:, None] * a, axis=1) - self.vis_r
 
     def solve(self, q0, qd0, p_tar, R_tar, v_ref, q_star):
         if q_star is None:
@@ -154,7 +187,8 @@ class MPPI(mppi.MPPI):
         noise = np.einsum("hk,nkj->nhj", self.interp, self.rng.normal(0.0, self.sigma, (K, self.knots, 7)))
         noise[0] = 0.0                                            # keep the warm-start sequence itself
         U = self.U[None] + noise
-        c, Q = self._costs(q0, qd0, U, p_tar[1:H + 1], R_tar, v_ref, q_star)
+        gap0 = self._gap0(q0, p_tar[0]) if self.vmc and self.w_vis > 0.0 else None
+        c, Q = self._costs(q0, qd0, U, p_tar[1:H + 1], R_tar, v_ref, q_star, gap0)
         if self.selfcol is not None:
             sub = slice(0, H, self.self_every)
             d_hat = self.selfcol(Q[:, sub].reshape(-1, 7)).reshape(K, -1)

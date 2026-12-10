@@ -6,7 +6,9 @@ Compared: every column the current code writes except wall_s (the run's wall tim
 files is no longer written (README, code evolution).
 
   python3 identity_check.py       about 1 min, writes ../results/identity_check/comparison.txt
+  python3 identity_check.py --out ../results/identity_check_phase3     Phase 3 (results/PREREGISTRATION_phase3.md)
 """
+import argparse
 import csv
 import io
 import os
@@ -54,6 +56,9 @@ def formatted(fields, rec):
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=OUT, help="output folder")
+    OUT = ap.parse_args().out
     os.makedirs(OUT, exist_ok=True)
     ctx, jobs = mp.get_context("spawn"), []
     for src, fn, keep in ROWS:

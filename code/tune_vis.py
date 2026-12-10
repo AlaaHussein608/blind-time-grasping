@@ -36,6 +36,17 @@ Saved in tuning_vis/:
   validation.csv     every validation simulation (candidate = trial number, -1 = baseline DBPF, -2 = "vis")
   summary.txt        candidates ranked by validation score, the winner as a W_VIS / MPPI(...) line, parameter importance
   best_params.json   the winner
+
+Phase 3 (results/PREREGISTRATION_phase3.md, results/PHASE3_LOG.md), --family vmc: the same search for the 5 parameters
+of the VMC-like line-of-sight term, approach "vmc": w_vis (weight at 0.1 m from the ball, log-uniform 1-1e5), vmc_gamma
+(exponent of eq. 17, 0-4), zeta (damper gain, log-uniform 0.02-2 m/s), d_s (stopping distance, 0-0.10 m) and dd_i
+(d_i - d_s, 0.02-0.30 m); first trial FIRST_VMC. Selection on the tuning cases only: the 11 best complete trials and
+the first trial (the 12th best if the first is among them) x seeds 2-3; the highest mean score per run wins. Writes
+../results/tuning_vmc/ (vmc.db, runs.csv, selection.csv, summary.txt, best_params.json).
+  python3 tune_vis.py --family vmc --quick --workers 4                  smoke test, writes tuning_vmc_quick/
+  python3 tune_vis.py --family vmc --until 32 --hours 24 --search-only   search night 1 (night 2: --until 64; an
+                                                                         interrupted night: the same command again)
+  python3 tune_vis.py --family vmc --validate-only                       the selection
 """
 
 import os
@@ -176,6 +187,16 @@ def vis_line(p):
             f"h_out={p['h_in'] + p['dh']:.4g})")
 
 
+PARAMS_VMC = ["w_vis", "vmc_gamma", "zeta", "d_s", "dd_i"]
+FIRST_VMC = dict(w_vis=1.0, vmc_gamma=3.0, zeta=1.0, d_s=0.05, dd_i=0.25)      # PHASE3_LOG.md: VMC's code and paper
+
+
+def suggest_vmc(trial):
+    return dict(w_vis=trial.suggest_float("w_vis", 1, 1e5, log=True), vmc_gamma=trial.suggest_float("vmc_gamma", 0, 4),
+                zeta=trial.suggest_float("zeta", 0.02, 2, log=True), d_s=trial.suggest_float("d_s", 0, 0.10),
+                dd_i=trial.suggest_float("dd_i", 0.02, 0.30))
+
+
 # ================================================================ workers
 def init_worker(verbose):
     global run_grasp, fast_mppi, core
@@ -210,7 +231,11 @@ def run_one(task):
         a = np.radians(start)
         x0, y0, n = cx + rad * np.cos(a), cy + rad * np.sin(a), (1, 0)
         ball, label = ("circle", cx, cy, sign * speed / rad), f"turn_c{cx},{cy}_r{rad}_s{speed}_a{start}_{sign}"
-    if params:
+    if params and "zeta" in params:                         # the VMC-like term (approach "vmc", Phase 3)
+        run_grasp.W_VIS = params["w_vis"]
+        run_grasp.MPPI = lambda seed=0, **k: fast_mppi.MPPI(seed=seed, vmc_gamma=params["vmc_gamma"], zeta=params["zeta"],
+                                                            d_s=params["d_s"], d_i=params["d_s"] + params["dd_i"], **mkw, **k)
+    elif params:
         run_grasp.W_VIS, core.GAMMA_VIS = params["w_vis"], params["gamma"]
         run_grasp.MPPI = lambda seed=0, **k: fast_mppi.MPPI(seed=seed, m_vis=params["m_vis"], h_in=params["h_in"],
                                                             h_out=params["h_in"] + params["dh"], **mkw, **k)
@@ -273,8 +298,11 @@ def search(pool, S):
         sampler=optuna.samplers.TPESampler(multivariate=True, n_startup_trials=10, seed=0),
         pruner=optuna.pruners.MedianPruner(n_startup_trials=8, n_warmup_steps=0))
     study.sampler = optuna.samplers.TPESampler(multivariate=True, n_startup_trials=10, seed=len(study.trials))  # seed 0 when new; a resume must not repeat the startup draws
+    if S["until"]:                                               # run until the study has this many finished trials
+        S["trials"] = S["until"] - sum(t.state in (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.PRUNED)
+                                       for t in study.trials)
     if not study.trials:
-        study.enqueue_trial(HAND)
+        study.enqueue_trial(S["first"])
         if S["warm"]:                                            # the best settings of an earlier study come next
             old = optuna.load_study(study_name="vis", storage=f"sqlite:///{S['warm']}")
             done = sorted([t for t in old.trials if t.state == optuna.trial.TrialState.COMPLETE], key=lambda t: -t.value)
@@ -283,11 +311,11 @@ def search(pool, S):
     t_start = time.time()
 
     def objective(trial):
-        params = suggest(trial)
+        params = S["suggest"](trial)
         total, n_ok, n_runs, ok_t, n_ok_seed = 0.0, 0, 0, [], []
         for i, seed in enumerate(S["search_seeds"]):
-            recs = evaluate(pool, params, S["tune"], (seed,))
-            append_csv(runs, ["trial"] + ["seed", "case"] + PARAMS + REC,
+            recs = evaluate(pool, params, S["tune"], (seed,), S["approach"])
+            append_csv(runs, ["trial"] + ["seed", "case"] + S["params"] + REC,
                        [dict(r, trial=trial.number, **params) for r in recs])
             total += sum(score(r) for r in recs)
             n_ok_seed.append(sum(r["ok"] for r in recs))
@@ -357,6 +385,41 @@ def validate(pool, S, study, top):
                        baseline_score=next(r["val"] for r in results if r["label"] == -1)), f, indent=1)
     imp = optuna.importance.get_param_importances(study)
     lines += ["", "parameter importance:"] + [f"  {k:6s} {v:.3f}" for k, v in imp.items()]
+    text = "\n".join(lines)
+    with open(f"{S['out']}/summary.txt", "w") as f:
+        f.write(text + "\n")
+    print("\n" + text)
+
+
+def select_vmc(pool, S, study):
+    """Phase 3 selection (PREREGISTRATION_phase3.md, section 3): the 11 best complete trials and the first trial (the
+    12th best if the first is among the 11), each on the tuning cases x S["select_seeds"]; the highest mean score per
+    run wins. Writes selection.csv, summary.txt and best_params.json."""
+    done = sorted([t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE], key=lambda t: -t.value)
+    cands = done[:11] + [t for t in done if t.number == 0] if all(t.number != 0 for t in done[:11]) else done[:12]
+    path = f"{S['out']}/selection.csv"
+    if os.path.exists(path):
+        os.remove(path)
+    res = []
+    for t in cands:
+        recs = evaluate(pool, t.params, S["tune"], S["select_seeds"], "vmc")
+        append_csv(path, ["trial", "seed", "case"] + PARAMS_VMC + REC, [dict(r, trial=t.number, **t.params) for r in recs])
+        res.append(dict(trial=t.number, params=t.params, search=t.value, mean=float(np.mean([score(r) for r in recs])),
+                        ok=sum(r["ok"] for r in recs), n=len(recs), t_grasp=mean_t(recs)))
+        print(f"selected trial {t.number}: mean score {res[-1]['mean']:.4f}, ok {res[-1]['ok']}/{len(recs)}", flush=True)
+    res.sort(key=lambda r: -r["mean"])
+    lines = [f"candidates ranked by mean score per run ({len(S['tune'])} tuning cases x seeds {list(S['select_seeds'])})", ""]
+    for i, r in enumerate(res, 1):
+        lines += [f"{i}. trial {r['trial']}: " + ", ".join(f"{k}={v:.4g}" for k, v in r["params"].items()),
+                  f"   search score {r['search']:.2f}   mean score {r['mean']:.4f}   ok {r['ok']}/{r['n']}   "
+                  f"mean t_grasp {r['t_grasp']:.2f} s"]
+    best = res[0]
+    p = best["params"]
+    with open(f"{S['out']}/best_params.json", "w") as f:
+        json.dump(dict(params=p, trial=best["trial"], mean_score=best["mean"], d_i=p["d_s"] + p["dd_i"],
+                       alpha=p["w_vis"] / 0.1 ** p["vmc_gamma"]), f, indent=1)
+    imp = optuna.importance.get_param_importances(study)
+    lines += ["", f"winner: trial {best['trial']}", "", "parameter importance:"] + [f"  {k:9s} {v:.3f}" for k, v in imp.items()]
     text = "\n".join(lines)
     with open(f"{S['out']}/summary.txt", "w") as f:
         f.write(text + "\n")
@@ -434,6 +497,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=8.0, help="search time budget [h]")
     ap.add_argument("--trials", type=int, default=None, help="max trials of this run (default unlimited)")
+    ap.add_argument("--until", type=int, default=None, help="run until the study has this many finished trials")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--study", default="vis")
     ap.add_argument("--top", type=int, default=5, help="best trials to validate (plus the hand-picked trial and the baseline)")
@@ -442,10 +506,16 @@ if __name__ == "__main__":
     ap.add_argument("--warm", default="", help="earlier study .db: its 3 best settings are the first trials of a new study")
     ap.add_argument("--test", action="store_true", help="final test of FINAL on the paper cases x new seeds 3-7")
     ap.add_argument("--quick", action="store_true", help="smoke test: tiny search, writes tuning_vis_quick/")
+    ap.add_argument("--family", choices=("vis2", "vmc"), default="vis2",
+                    help="vmc: the VMC-like term of Phase 3 (PREREGISTRATION_phase3.md), writes ../results/tuning_vmc/")
     a = ap.parse_args()
 
     S = dict(out="tuning_vis", study=a.study, hours=a.hours, trials=a.trials, tune=TUNE_CASES, held=HELD_CASES, warm=a.warm,
-             search_seeds=(0, 1), val_held_seeds=(0, 1, 2), test_seeds=(3, 4, 5, 6, 7))
+             search_seeds=(0, 1), val_held_seeds=(0, 1, 2), test_seeds=(3, 4, 5, 6, 7),
+             first=HAND, suggest=suggest, params=PARAMS, approach="vis2", until=a.until)
+    if a.family == "vmc":
+        S.update(out="../results/tuning_vmc", study="vmc", first=FIRST_VMC, suggest=suggest_vmc, params=PARAMS_VMC,
+                 approach="vmc", select_seeds=(2, 3))
     if a.test:
         S.update(out="tuning_test")
     if a.quick:
@@ -453,6 +523,8 @@ if __name__ == "__main__":
                  held=HELD_CASES[:3], search_seeds=(0,), val_held_seeds=(0,), test_seeds=(3,))
         if a.test:
             S.update(out="tuning_test_quick")
+        if a.family == "vmc":
+            S.update(out="tuning_vmc_quick", select_seeds=(2,))
     os.makedirs(S["out"], exist_ok=True)
     optuna.logging.set_verbosity(optuna.logging.WARNING)
 
@@ -464,4 +536,7 @@ if __name__ == "__main__":
         else:
             study = search(pool, S)
         if not (a.search_only or a.test):
-            validate(pool, S, study, a.top)
+            if a.family == "vmc":
+                select_vmc(pool, S, study)
+            else:
+                validate(pool, S, study, a.top)
