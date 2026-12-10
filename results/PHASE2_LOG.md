@@ -184,3 +184,47 @@ None in the 48 primary checks: each is computed as defined above. Changes and ad
 - The static pattern (secondary) is not met only because V1 has one more timeout (4 vs 3). Every other extra V1
   failure is a bump, and there are no misses.
 - The 48 checks are not corrected for multiplicity.
+
+## Robustness analysis (the user's request), definitions fixed 2026-12-10 22:26 before any GEE or Holm number was computed
+
+Added after the Step 3 analysis and not preregistered. The output goes after line 517 of `results/paper_numbers.txt`.
+
+1. **GEE.** Logistic GEE (statsmodels 0.15.0):
+   - logit link, clusters = case, exchangeable working correlation;
+   - robust (sandwich) covariance, Wald 95% CI, odds ratio = exp(coefficient).
+
+   Codes:
+   - Two arms: one 0/1 term (V1 = 1).
+   - 2x2 designs: ±1/2 codes for both factors and their product. A main effect is then the log odds ratio averaged
+     over the other factor, and the product term is the ratio of the two simple odds ratios.
+
+   Each GEE uses the same runs as the case-bootstrap comparison next to it: the same cases, and `ok1` of triggered
+   runs where the bootstrap uses them.
+2. **Comparisons.** V1 vs baseline in `ok` of all runs, unless stated otherwise:
+   - paper cases (`final.csv`): all 74 cases, and each Fig. 6 group (`EFFECT_GROUPS`, paper rows);
+   - fresh cases (`fresh.csv`): the groups accelerating (pooled), constant speed and static (`EFFECT_GROUPS`, fresh
+     rows);
+   - ablation 2x2 with REOBSERVE on (`- - R`, `V - R`, `- I R`, `V I R`): cost with CV, cost with IMM, and the
+     interaction. Their case bootstrap (per-case means, `boot_ci`) is new and is printed with them;
+   - Phase 2 Exp. 2: F, M and the interaction, in `ok1` of triggered runs (next to `paper_numbers.txt`:319, 321, 323);
+   - Phase 2 Exp. 3, per group: `ok` of all runs and `ok1` of triggered runs (next to :330-350).
+3. **Conclusion.** Read from each CI:
+   - bootstrap: above 0, below 0, or containing 0 (an end at exactly 0 counts as containing it);
+   - GEE: the odds ratio above 1, below 1, or containing 1.
+
+   "Differs" means the two disagree. Under separation (an arm with no success or no failure) the odds ratio cannot be
+   estimated, and it is reported as such.
+4. **Holm.**
+   - Each primary check with a bootstrap CI gets a two-sided bootstrap p-value, from the same draws as its CI:
+     p = min(1, 2 min((#{θ* ≤ θ0} + 1)/(B + 1), (#{θ* ≥ θ0} + 1)/(B + 1))).
+   - θ0 is the conditional prediction for value checks, and 0 for 1b, 3.1, 3.3 and 3.5.
+   - B = 2000 for rates, Brier differences, limits and the median, and 20,000 for paired differences. With B = 2000 the
+     smallest possible p is 2/2001, so after the adjustment such a check can only be significant at that minimum.
+   - 6.1 and 6.2 are exact checks with no test, so the family is the other 46. Holm's step-down adjustment
+     (statsmodels `multipletests`) runs over these 46.
+
+   Verdicts at a family-wise 5%:
+   - a value check is not met if its Holm p is below 0.05;
+   - 3.1 and 3.3 are not met if the estimate is above 0 and the Holm p is below 0.05;
+   - 3.5 is met if the estimate is above 0 and the Holm p is below 0.05;
+   - 1b keeps its point-estimate rule.
