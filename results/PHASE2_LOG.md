@@ -45,3 +45,28 @@ The night runner (`code/phase2_run.sh`) appends its own lines to the progress li
 - 2026-12-10 17:12 night 1: end mechanism.py (exit 0)
 - 2026-12-10 17:12 night 1: start near_threshold.py
 - 2026-12-10 17:50 night 1: end near_threshold.py (exit 0)
+- 2026-12-10 by 18:35 **Night 1 complete.**
+  - `delta_matched.csv` 3330 rows (30 cells × 111), `mechanism.csv` 370 (2 × 185), `near_threshold.csv` 600 (6 × 100).
+    No run is duplicated or missing.
+  - 38 runs ended with `RuntimeError('no IK goal')` (28, 7, 3). They are recorded as failures (ok 0, no grasp time).
+    The same exception occurs in every earlier result set (e.g. 8 of 1110 runs in `delta.csv`, 12 of 925 in
+    `rule.csv`); `paper_numbers.py` lists it under Limitations.
+  - Run time 3 h 26 min (estimate 5.0 h, upper bound 6.9 h).
+  - The results are in commit b4670a6 (on GitHub), together with the drafts `conditions.py` and `neverblind_rerun.py`,
+    not yet tested at that point.
+- 2026-12-10 18:34 **Night-2 checks in one process.** V1 IMM, `turn_c0.45,0_r0.25_s0.1_a90_1`, seed 3, a fresh worker
+  per condition:
+  - nominal: the `rule.csv` row is reproduced (blind 0.4459999999999509);
+  - refresh: the target is refreshed every 20 ms (81 refreshes; nominal 42, every 40 ms). Time in `Target.update`
+    0.58 s per run (nominal 0.31 s);
+  - calib: the camera carries `draw_calib(default_rng(3))`;
+  - latency: 0.08 s, both in the camera and in the blind time;
+  - fps15: a frame every 67 ms (nominal 33 ms);
+  - height2.5: the model camera, the MPPI, the posture selector and `vision.CAM_H` are all at 2.5 m; e_p0 1.5 mm;
+  - Exp. 6: all 166 never-blind rows with blind < 0.04 s map to a case of `final.CASES` (166 distinct case × seed).
+- 2026-12-10 18:37 **Smoke tests** (`--quick`, written outside `results/`):
+  - `conditions.py` with all five conditions (20 runs), `delta_matched.py --refresh` (4) and `neverblind_rerun.py` (2)
+    ran without errors or exceptions. The scripts are unchanged since b4670a6.
+  - Night 2 added to `phase2_run.sh`: Exp. 4a, 4b, 5, 6, in priority order.
+  - Expected run time about 2.5 h: the reference rows' `wall_s` sum to 2.43 h over 4 workers (night 1 took 1.02 times
+    its sum), and the extra target refreshes add about 0.3 s per run.

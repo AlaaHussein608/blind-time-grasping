@@ -6,6 +6,8 @@
 cd "$(dirname "$0")"
 case $1 in
   1) steps=("delta_matched.py" "mechanism.py" "near_threshold.py") ;;
+  2) steps=("conditions.py refresh" "delta_matched.py --refresh" "conditions.py calib latency fps15 height2.5"
+            "neverblind_rerun.py") ;;
 esac
 for s in "${steps[@]}"; do
   echo "- $(date '+%Y-%m-%d %H:%M') night $1: start $s" >> ../results/PHASE2_LOG.md
