@@ -70,3 +70,20 @@ The night runner (`code/phase2_run.sh`) appends its own lines to the progress li
   - Night 2 added to `phase2_run.sh`: Exp. 4a, 4b, 5, 6, in priority order.
   - Expected run time about 2.5 h: the reference rows' `wall_s` sum to 2.43 h over 4 workers (night 1 took 1.02 times
     its sum), and the extra target refreshes add about 0.3 s per run.
+- 2026-12-10 18:38 night 2: start conditions.py refresh
+- 2026-12-10 19:01 night 2: end conditions.py refresh (exit 0)
+- 2026-12-10 19:01 night 2: start delta_matched.py --refresh
+- 2026-12-10 19:23 night 2: end delta_matched.py --refresh (exit 0)
+- 2026-12-10 19:23 night 2: start conditions.py calib latency fps15 height2.5
+- 2026-12-10 20:54 night 2: end conditions.py calib latency fps15 height2.5 (exit 0)
+- 2026-12-10 20:54 night 2: start neverblind_rerun.py
+- 2026-12-10 20:59 night 2: end neverblind_rerun.py (exit 0)
+- 2026-12-10 21:12 **Night 2 complete.**
+  - The four steps ended with exit 0; run time 2 h 21 min (estimate about 2.5 h).
+  - `refresh.csv` 370 rows (2 cells × 185), `refresh_delta/delta_matched.csv` 555 (5 × 111), `sensitivity.csv` 1480
+    (8 × 185), `neverblind_rerun.csv` 166. No run is duplicated, missing or unexpected.
+  - 11 runs ended with `RuntimeError('no IK goal')`: 3 in `refresh_delta`, 8 in `sensitivity`, none in the other two.
+  - One `RuntimeWarning` (divide by zero, `core.py:207`), printed during the latency baseline IMM cell. The division is
+    reached only when the squared acceleration underflows to 0 while `av < 0`. Then `-av / 0` is +inf and `np.minimum`
+    keeps tau, so the target is the zero-acceleration limit. The line is unchanged since ce9d787; night 1 printed no
+    such warning.
