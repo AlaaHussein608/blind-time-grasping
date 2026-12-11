@@ -7,4 +7,5 @@ matplotlib==3.10.9
 optuna==5.1.0
 frantik==0.1
 ompl==2.0.1
+scipy==1.15.3
 statsmodels==0.15.0

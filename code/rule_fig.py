@@ -10,6 +10,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import rule_model as RM
 
+if sys.argv[1:] in (["-h"], ["--help"]):
+    print(__doc__)
+    sys.exit(0)
+if len(sys.argv) != 3:
+    sys.exit(__doc__)
 D = pd.read_csv(sys.argv[1])
 G = D[(D.config != "oracle") & D.blind.notna() & D.e_trig.notna()].copy()
 G["kf"] = G.config.str.split().str[1]
@@ -52,5 +57,5 @@ for ax in (a, b):
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_axisbelow(True)
 fig.savefig(sys.argv[2] + ".png", dpi=300)
-fig.savefig(sys.argv[2] + ".pdf")
+fig.savefig(sys.argv[2] + ".pdf", metadata={"CreationDate": None})          # no date in the PDF: the same bytes on every run
 print(pd.DataFrame(dict(x=x, ok_first_attempt=p, n=n)).round(3))

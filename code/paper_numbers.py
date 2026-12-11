@@ -1,6 +1,6 @@
 """Every number in the paper outline, recomputed from the result data in results/ (no simulation), each with its source.
 
-  python3 paper_numbers.py ../results       writes ../results/paper_numbers.txt (about 3 min: bootstraps and model fits)
+  python3 paper_numbers.py ../results       writes ../results/paper_numbers.txt (about 5 min: bootstraps and model fits)
 
 The sections follow the outline: setup, results 7.1-7.7, limitations, timing (Section 3.1), protocol; the last section
 lists the outline numbers that have no source in the package. Conventions:
@@ -971,6 +971,18 @@ def phase3_explore(src, par, gr):
     return L
 
 
+def addendum(src):
+    """Added after the final check (2026-12-12): clean grasps of all three methods on the fresh set, as rates. Lines 1-896
+    of paper_numbers.txt come before this section and are unchanged."""
+    fresh, vmc = pd.read_csv(f"{src}/fresh/fresh.csv"), pd.read_csv(f"{src}/vmc/vmc.csv")
+    L = [head("Addendum (final check, 2026-12-12): clean grasps on the fresh set, all runs (fresh/fresh.csv; VMC-like: vmc/vmc.csv)")]
+    for m, g in (("baseline", fresh[fresh.method == "baseline"]), ("V1", fresh[fresh.method == "V1"]),
+                 ("VMC-like", vmc[vmc.set == "fresh"])):
+        L.append(f"  {m:26s} ok {counts(g)}   lifted {int(g.success.sum())}   {g.case.nunique()} cases x seeds "
+                 f"{'-'.join(str(s) for s in sorted(g.seed.unique()))}")
+    return L
+
+
 def main(src):
     rd = lambda f: pd.read_csv(f"{src}/{f}")
     final, abl, fresh, rule, sweep, delta, test = (rd(f) for f in (
@@ -1245,10 +1257,13 @@ def main(src):
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
     return (L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
-            + phase3_explore(src, models["C"], gr))
+            + phase3_explore(src, models["C"], gr) + addendum(src))
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__)
+        sys.exit(0)
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     src = os.path.abspath(sys.argv[1])

@@ -18,6 +18,11 @@ def wilson(k, n, z=1.96):
     return c - h, c + h
 
 
+if sys.argv[1:] in (["-h"], ["--help"]):
+    print(__doc__)
+    sys.exit(0)
+if len(sys.argv) != 4:
+    sys.exit(__doc__)
 S = pd.read_csv(sys.argv[1])
 R = pd.read_csv(sys.argv[2])
 R = R[R.seed.isin(S.seed.unique())]
@@ -62,5 +67,5 @@ for ax in (a, b):
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_axisbelow(True)
 fig.savefig(sys.argv[3] + ".png", dpi=300)
-fig.savefig(sys.argv[3] + ".pdf")
+fig.savefig(sys.argv[3] + ".pdf", metadata={"CreationDate": None})          # no date in the PDF: the same bytes on every run
 print({k: tuple(round(float(x), 2) for x in v) for k, v in cross.items()})          # limit, 95% CI [s]

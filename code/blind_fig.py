@@ -15,6 +15,11 @@ def wilson(k, n, z=1.96):
     return c - h, c + h
 
 
+if sys.argv[1:] in (["-h"], ["--help"]):
+    print(__doc__)
+    sys.exit(0)
+if len(sys.argv) != 3:
+    sys.exit(__doc__)
 T = pd.read_csv(sys.argv[1])
 T["bump"] = ((T.ball_before_trigger > 0) | (T.ball_other > 0)).astype(int)
 G = T[T.blind.notna()].copy()
@@ -55,5 +60,5 @@ for ax in (a, b):
     ax.set_axisbelow(True)
 
 fig.savefig(sys.argv[2] + ".png", dpi=300)
-fig.savefig(sys.argv[2] + ".pdf")
+fig.savefig(sys.argv[2] + ".pdf", metadata={"CreationDate": None})          # no date in the PDF: the same bytes on every run
 print(B.assign(p_ok=B.ok / B.n, p_bump=B.bump / B.n).round(2))

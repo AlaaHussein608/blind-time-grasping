@@ -258,3 +258,20 @@ Added after the Step 3 analysis and not preregistered. The output goes after lin
     - The runner's stdout has no Traceback and no line with "error" or "exception":
       `~/Dynamic_Grasping/phase2_logs/night1.out` (62 lines) and `night2.out` (74 lines).
     - The only runs that ended in an exception are the 49 `no IK goal` runs listed above (28, 7, 3; 3, 8).
+
+- 2026-12-12 02:35 **When the Phase 2 commits reached GitHub (found in the final check).** GitHub's push record
+  (`gh api repos/AlaaHussein608/blind-time-grasping/activity`, converted from UTC to local time, UTC+3), against the
+  local commit times and the run times logged above:
+  - 43cc829, the preregistration: committed 14:00:58, on GitHub 14:08:56, before any run.
+  - 508ff80 (the options and the identity check) and c5260d5 (the night-1 scripts, the runner, and this log with the
+    changes to the plan): committed 14:24:29, on GitHub 14:34:36, about 10 min after night 1 started (14:24). The
+    identity check ran at 14:17; its script and its result were committed together in 508ff80.
+  - 890dab8, the night-2 runner entry and checks: committed 18:37:51, on GitHub 19:01:22, 23 min after night 2 started
+    (18:38). The night-2 scripts themselves were already on GitHub: `conditions.py` and `neverblind_rerun.py` in
+    b4670a6 (18:03:17), `delta_matched.py` in c5260d5. 890dab8 changed only `phase2_run.sh` (2 lines) and this log.
+  - a6607a8, the analysis definitions: committed 21:19:33, on GitHub 21:47:59, in the same push as the analysis
+    (99a3558, committed 21:47:57).
+  - 02b7f04, the robustness definitions: committed 22:26:26, on GitHub 22:38:35, in the same push as the robustness
+    results (2b7d7c2, committed 22:38:32).
+  - For these steps GitHub does not show that the plan came before the runs or the analysis. The order rests on the
+    local commit times and on this log; the commit dates that GitHub displays are set by this machine.

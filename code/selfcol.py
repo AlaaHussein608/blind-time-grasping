@@ -40,7 +40,12 @@ class SelfCollisionNet:
 
 
 if __name__ == "__main__":
+    import sys
     import time
+
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__)
+        sys.exit(0)
 
     net = SelfCollisionNet()
     Q = np.random.default_rng(0).uniform(-2.8, 2.8, (15000, 7))

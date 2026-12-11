@@ -11,6 +11,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+if sys.argv[1:] in (["-h"], ["--help"]):
+    print(__doc__)
+    sys.exit(0)
+if len(sys.argv) != 3:
+    sys.exit(__doc__)
 src, out = sys.argv[1], sys.argv[2]
 INK, INK2, GRID, BLUE, ORANGE, GREY = "#191919", "#666666", "#e6e6e6", "#257de0", "#f47230", "#9a9a9a"
 plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
@@ -26,7 +31,7 @@ def wilson(k, n, z=1.96):
 
 def save(fig, name):
     fig.savefig(f"{out}/{name}.png", dpi=300)
-    fig.savefig(f"{out}/{name}.pdf")
+    fig.savefig(f"{out}/{name}.pdf", metadata={"CreationDate": None})          # no date in the PDF: the same bytes on every run
     plt.close(fig)
 
 

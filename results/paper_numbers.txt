@@ -894,3 +894,10 @@ Exploratory (not preregistered), Phase 3, 2: the estimate at the start of the bl
     blind time [s]             0.59 [0.53, 0.63]       0.59 [0.52, 0.63]       0.97 [0.91, 1.03]    -0.02 [-0.09, +0.04], 78 cases
     e_trig [mm]                2.46 [2.15, 2.98]       3.66 [2.71, 4.72]    13.91 [10.94, 17.29]    -1.15 [-2.04, -0.57], 78 cases
     e_trig - e_p0 [mm]         1.42 [1.06, 1.81]       2.11 [1.55, 3.37]     11.94 [9.80, 15.67]    -0.82 [-1.60, -0.37], 78 cases
+
+======================================================================================================================
+Addendum (final check, 2026-12-12): clean grasps on the fresh set, all runs (fresh/fresh.csv; VMC-like: vmc/vmc.csv)
+======================================================================================================================
+  baseline                   ok 145/272 (53.3%, CI 47-59%)   lifted 206   136 cases x seeds 3-4
+  V1                         ok 181/272 (66.5%, CI 61-72%)   lifted 221   136 cases x seeds 3-4
+  VMC-like                   ok 213/272 (78.3%, CI 73-83%)   lifted 235   136 cases x seeds 3-4
