@@ -101,3 +101,5 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
   - Tested before the launch, outside `results/` and not used for anything:
     - `vmc_prerun.py` on stand-in data (night 2's runs of one trial);
     - the commit function, in a throwaway repository.
+- 2026-12-11 20:05 step 3: start tune_vis.py --family vmc --validate-only
+- 2026-12-11 23:21 step 3: end tune_vis.py --family vmc --validate-only (exit 0)
