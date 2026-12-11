@@ -107,3 +107,23 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
 - 2026-12-11 23:22 night 3: commit b4377ee, Phase 3 pre-run numbers, before any test run (push exit 128)
 - 2026-12-11 23:22 step 4: start vmc_test.py
 - 2026-12-11 23:51 step 4: end vmc_test.py (exit 0)
+- 2026-12-11 23:51 night 3: commit 21f718c, Phase 3 test runs: 185 paper and 272 fresh runs (push exit 128)
+- 2026-12-12 00:41 **Night 3: the pushes failed; when the commits reached GitHub.**
+  - The three night-3 commits were made locally, in order: 61309ec, the selection (2026-12-11 23:21:50); b4377ee, the
+    pre-run numbers (23:22:06); 21f718c, the test (23:51:35). The test started at 23:22, after both earlier commits.
+  - All three pushes failed: "Could not resolve host: github.com" (exit 128, `tuning_vmc/night3.out`). The machine had
+    no internet connection.
+  - The three commits reached GitHub together, in one push from this clone, at 2026-12-12 00:13:16 (20dae34 -> 21f718c).
+    Source: GitHub's push record (`gh api repos/AlaaHussein608/blind-time-grasping/activity`: 21:13:16 UTC), which
+    agrees with the local reflog of origin/main.
+  - So GitHub's timestamps do not show that the selection and the pre-run numbers came before the test. The commit
+    dates GitHub displays are set by this machine, and GitHub received all three commits 22 min after the test ended.
+    The order rests on the local commits only.
+  - The preregistration itself (b38cc81) reached GitHub at 2026-12-10 23:06:17, before any Phase 3 run. The identity
+    check wrote its `comparison.txt` at 23:36:08. The smoke tests used the plan change of 23:26. The first search trial
+    started at 23:40:44 (`tuning_vmc/vmc.db`, which stores UTC).
+    - The user's changes to the plan (03e4b1c, committed 23:26:30) reached GitHub at 23:40:25, with 6d3c43b. That was
+      after the identity check and the smoke tests, and 19 s before the first search trial.
+  - **Deviation: the chain went on after each failed push.** The runner entry above says that every commit is pushed
+    and that the chain stops at the first failed step or commit. `commit()` in `phase3_night3.sh` stopped only on a
+    failed commit. A failed push was logged, and the chain continued.

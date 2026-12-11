@@ -601,3 +601,229 @@ Robustness: logistic GEE (clusters = case) next to the case bootstrap; Holm-adju
   6.3        Exp. 6 median blind time of the 355 runs [s]                 0.130    0.001    0.043  NOT MET -> NOT MET
   value checks with p < 0.05 exactly where the 95% CI excludes the prediction: 37 of 37
   not met at family-wise 5%: 3.2, 6.3 (2 of the 8 not met); verdicts that change: 3.3, 3.6, 4.2, 4.3, 5.2, 5.4
+
+======================================================================================================================
+Phase 3: the VMC-like baseline (vmc/vmc.csv) checked against results/PREREGISTRATION_phase3.md (log: results/PHASE3_LOG.md)
+======================================================================================================================
+  frozen rule as in Phase 2: model C p_max 1.000, sigma 4.446 mm, delta_perp 16.295 mm; IMM natural-occlusion growth (e0 mm, v mm/s, a mm/s^2, s) 1.30, 0.45, 13.76, 1.13; delta 10 mm
+  A met: the conditional prediction (the frozen rule on the runs' blind times, paired per case) lies inside the 95% CI. B met: the
+  95% CI lies above 0. C (TOST, margin +-10 pts): 'equivalent' if the 90% CI (percentiles 5 and 95 of the same 20,000 draws) lies
+  inside (-10, +10); 'different' if not and the 95% CI excludes 0; else 'inconclusive'. Pre-run: PREREGISTRATION_phase3_prerun.md
+  (reported, not judged). Paired per case, boot_ci (20,000), Wilcoxon zsplit / pratt / wilcox; paper: final.csv runs of the test's
+  37 cases x seeds 3-7; fresh: fresh.csv, 136 cases x seeds 3-4; groups: paper_numbers.groups, per run.
+
+======================================================================================================================
+Phase 3: tuning budget, the winner and the parameter importance (tuning_vmc/)
+======================================================================================================================
+  search, 104 tuning cases x seeds 0-1: VMC-like 64 trials (31 complete, 33 pruned), 9880 runs; V1's family (tuning_vis_night1/, tuning_vis/) 64 trials (40 complete, 24 pruned), 10816 runs
+  selection: 12 candidates x 208 runs (tuning cases x seeds 2-3) = 2496 runs; V1's family validation: 1776 runs on the paper cases
+  winner: trial 9, mean score per run 0.7609 (second: trial 28, 0.7521); w 62.74 (alpha = w / 0.1^gamma = 3513), gamma 1.748, zeta 0.497 m/s,
+    d_s 0.0060 m (VMC's published value 0.05 m; searched 0-0.10 m), d_i 0.213 m (d_i - d_s 0.207 m)
+  first trial (VMC's published d_s 0.05 m; w 1, gamma 3, zeta 1 m/s, d_i 0.30 m from VMC's project code): selection rank 12 of 12, mean score 0.6202
+  parameter importance (optuna fANOVA over the 64 trials, tuning_vmc/summary.txt): dd_i 0.511, w_vis 0.160, d_s 0.132, vmc_gamma 0.112, zeta 0.085
+
+======================================================================================================================
+Phase 3, A: first attempt (ok1 of triggered runs), the frozen probabilistic rule; VMC-like - baseline (A1-A5), - V1 (A6-A10)
+======================================================================================================================
+  paper, accelerating, pooled: 32 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 127/155, 0.56, 2.4; baseline 132/155, 0.96, 14.2; V1 130/155, 0.59, 4.2
+      A1 VMC-like - baseline: +42.4 pts [+25.0, +59.0] (width 34.0), 28 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.00039, pratt 0.00037, wilcox 0.00057; conditional prediction +16.7: [A1] NOT MET; pre-run +14.7 outside the CI
+      no IK goal per arm: VMC-like 0, baseline 1
+      A6 VMC-like - V1: +14.8 pts [+4.6, +26.4] (width 21.8), 28 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.016, pratt 0.011, wilcox 0.029; conditional prediction +1.4: [A6] NOT MET; pre-run -0.8 outside the CI
+      no IK goal per arm: VMC-like 0, V1 1
+  paper, turntable: 9 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 40/45, 0.59, 3.2; baseline 42/45, 1.03, 15.5; V1 40/45, 0.62, 5.3
+      A2 VMC-like - baseline: +90.0 pts [+80.0, +97.5] (width 17.5), 8 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0078, pratt 0.0078, wilcox 0.0078; conditional prediction +16.8: [A2] NOT MET; pre-run +12.7 outside the CI
+      no IK goal per arm: VMC-like 0, baseline 0
+      A7 VMC-like - V1: +25.0 pts [+7.5, +50.0] (width 42.5), 8 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 0.062, pratt 0.062, wilcox 0.062; conditional prediction +0.6: [A7] NOT MET; pre-run -3.9 outside the CI
+      no IK goal per arm: VMC-like 0, V1 0
+  paper, rolling, a > 0.0247: 23 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 87/110, 0.53, 2.0; baseline 90/110, 0.94, 11.5; V1 90/110, 0.58, 3.6
+      A3 VMC-like - baseline: +23.4 pts [+4.8, +40.8] (width 35.9), 20 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.028, pratt 0.027, wilcox 0.04; conditional prediction +16.6: [A3] met; pre-run +15.7 inside the CI
+      no IK goal per arm: VMC-like 0, baseline 1
+      A8 VMC-like - V1: +10.8 pts [-0.7, +24.0] (width 24.8), 20 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.14, pratt 0.11, wilcox 0.19; conditional prediction +1.7: [A8] met; pre-run +0.8 inside the CI
+      no IK goal per arm: VMC-like 0, V1 1
+  fresh, accelerating, pooled: 82 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 154/164, 0.59, 2.5; baseline 155/164, 0.97, 13.9; V1 156/164, 0.59, 3.7
+      A4 VMC-like - baseline: +44.9 pts [+35.3, +54.5] (width 19.2), 78 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 1.4e-10, pratt 9.6e-11, wilcox 5.3e-10; conditional prediction +16.6: [A4] NOT MET; pre-run +16.4 outside the CI
+      no IK goal per arm: VMC-like 0, baseline 0
+      A9 VMC-like - V1: +14.1 pts [+5.8, +22.4] (width 16.7), 78 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0025, pratt 0.00097, wilcox 0.0017; conditional prediction -0.1: [A9] NOT MET; pre-run -0.3 outside the CI
+      no IK goal per arm: VMC-like 0, V1 0
+  fresh, constant speed: 24 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 34/48, 0.50, 2.1; baseline 40/48, 0.92, 5.4; V1 36/48, 0.53, 1.9
+      A5 VMC-like - baseline: +18.4 pts [+2.6, +36.8] (width 34.2), 19 cases (5 left out: no triggered run in every arm); Wilcoxon p zsplit 0.15, pratt 0.089, wilcox 0.068; conditional prediction +11.8: [A5] met
+      no IK goal per arm: VMC-like 0, baseline 0
+      A10 VMC-like - V1: +2.8 pts [-16.7, +25.0] (width 41.7), 18 cases (6 left out: no triggered run in every arm); Wilcoxon p zsplit 0.95, pratt 0.94, wilcox 0.75; conditional prediction -7.6: [A10] met
+      no IK goal per arm: VMC-like 0, V1 0
+
+======================================================================================================================
+Phase 3, B: clean grasps (ok, all runs), VMC-like - baseline > 0 (B1, B2); constant speed reported
+======================================================================================================================
+  paper, accelerating: ok VMC-like 116/155 (74.8%, CI 67-81%), baseline 62/155 (40.0%, CI 33-48%)
+      B1: +33.8 pts [+18.1, +49.2] (width 31.1), 32 cases; Wilcoxon p zsplit 0.001, pratt 0.00095, wilcox 0.00065: [B1] met
+      no IK goal per arm: VMC-like 0, baseline 1
+  fresh, accelerating: ok VMC-like 133/164 (81.1%, CI 74-86%), baseline 72/164 (43.9%, CI 37-52%)
+      B2: +37.2 pts [+28.0, +46.3] (width 18.3), 82 cases; Wilcoxon p zsplit 2.8e-09, pratt 1.5e-09, wilcox 5.5e-09: [B2] met
+      no IK goal per arm: VMC-like 0, baseline 0
+  fresh, constant speed: ok VMC-like 31/48 (64.6%, CI 50-77%), baseline 28/48 (58.3%, CI 44-71%)
+      VMC-like - baseline (reported): +6.2 pts [-6.2, +20.8] (width 27.1), 24 cases; Wilcoxon p zsplit 0.51, pratt 0.45, wilcox 0.37: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+
+======================================================================================================================
+Phase 3, C: VMC-like - V1 in clean grasps (ok, all runs), equivalence (TOST, margin +-10 pts): 90% CI for the label, 95% CI
+======================================================================================================================
+  C1 paper, all: +9.2 pts; 90% CI [+1.1, +17.8], 95% CI [-0.5, +20.0], 37 cases; ok VMC-like 142/185, V1 125/185: inconclusive
+      no IK goal per arm: VMC-like 0, V1 1
+  C2 fresh, all: +11.8 pts; 90% CI [+6.2, +17.3], 95% CI [+5.1, +18.4], 136 cases; ok VMC-like 213/272, V1 181/272: different
+      no IK goal per arm: VMC-like 0, V1 0
+  C3 paper, accelerating, pooled: +10.0 pts; 90% CI [+0.8, +19.8], 95% CI [-0.8, +21.7], 32 cases; ok VMC-like 116/155, V1 99/155: inconclusive
+      no IK goal per arm: VMC-like 0, V1 1
+  C4 paper, turntable: +22.2 pts; 90% CI [+6.7, +40.0], 95% CI [+6.7, +44.4], 9 cases; ok VMC-like 39/45, V1 29/45: different
+      no IK goal per arm: VMC-like 0, V1 0
+  C5 paper, rolling, a > 0.0247: +5.2 pts; 90% CI [-5.7, +16.5], 95% CI [-7.8, +18.9], 23 cases; ok VMC-like 77/110, V1 70/110: inconclusive
+      no IK goal per arm: VMC-like 0, V1 1
+  C6 paper, static: +4.0 pts; 90% CI [-8.0, +20.0], 95% CI [-12.0, +24.0], 5 cases; ok VMC-like 23/25, V1 22/25: inconclusive
+      no IK goal per arm: VMC-like 0, V1 0
+  C7 fresh, accelerating, pooled: +11.6 pts; 90% CI [+4.9, +18.3], 95% CI [+3.0, +20.1], 82 cases; ok VMC-like 133/164, V1 114/164: different
+      no IK goal per arm: VMC-like 0, V1 0
+  C8 fresh, constant speed: -2.1 pts; 90% CI [-14.6, +10.4], 95% CI [-18.8, +14.6], 24 cases; ok VMC-like 31/48, V1 32/48: inconclusive
+      no IK goal per arm: VMC-like 0, V1 0
+  C9 fresh, static: +25.0 pts; 90% CI [+12.5, +37.5], 95% CI [+8.3, +39.6], 24 cases; ok VMC-like 39/48, V1 27/48: different
+      no IK goal per arm: VMC-like 0, V1 0
+
+======================================================================================================================
+Phase 3, static balls (descriptive): outcome per method, classes as in Phase 2 Exp. 3; first contact of the VMC-like bumps
+======================================================================================================================
+  paper, 5 cases, 25 runs per method: baseline: ok 25, bump 0, other contact 0, timeout 0, miss 0, no IK goal 0;  V1: ok 22, bump 3, other contact 0, timeout 0, miss 0, no IK goal 0;  VMC-like: ok 23, bump 2, other contact 0, timeout 0, miss 0, no IK goal 0
+    baseline bumps 0: ball touched before the trigger in 0, by a non-finger link in 0; first robot-ball contact (controller state / robot body): not logged in final.csv / fresh.csv
+    V1 bumps 3: ball touched before the trigger in 3, by a non-finger link in 0; first robot-ball contact (controller state / robot body): not logged in final.csv / fresh.csv
+    VMC-like bumps 2: ball touched before the trigger in 2, by a non-finger link in 0; first robot-ball contact (controller state / robot body): APPROACH / left_finger 2
+  fresh, 24 cases, 48 runs per method: baseline: ok 35, bump 9, other contact 0, timeout 4, miss 0, no IK goal 0;  V1: ok 27, bump 17, other contact 0, timeout 4, miss 0, no IK goal 0;  VMC-like: ok 39, bump 5, other contact 0, timeout 4, miss 0, no IK goal 0
+    baseline bumps 9: ball touched before the trigger in 9, by a non-finger link in 1; first robot-ball contact (controller state / robot body): not logged in final.csv / fresh.csv
+    V1 bumps 17: ball touched before the trigger in 17, by a non-finger link in 3; first robot-ball contact (controller state / robot body): not logged in final.csv / fresh.csv
+    VMC-like bumps 5: ball touched before the trigger in 5, by a non-finger link in 1; first robot-ball contact (controller state / robot body): APPROACH / left_finger 4, APPROACH / right_finger 1
+
+======================================================================================================================
+Phase 3, reported (not judged): the rule on static balls; the other rows of EFFECT_GROUPS
+======================================================================================================================
+  paper, static: 5 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 25/25, 0.59, 1.5; baseline 25/25, 0.95, 2.9; V1 25/25, 0.67, 1.8
+      VMC-like - baseline, first attempt (triggered): -8.0 pts [-16.0, +0.0] (width 16.0), 5 cases; Wilcoxon p zsplit 0.5, pratt 0.5, wilcox 0.5; conditional prediction +15.7: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +4.0 pts [-12.0, +24.0] (width 36.0), 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +4.1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  fresh, static: 24 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 44/48, 0.61, 1.5; baseline 44/48, 1.14, 3.7; V1 44/48, 0.74, 1.9
+      VMC-like - baseline, first attempt (triggered): +9.1 pts [-2.3, +25.0] (width 27.3), 22 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.45, pratt 0.29, wilcox 0.19; conditional prediction +22.0: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +27.3 pts [+9.1, +43.2] (width 34.1), 22 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0038, pratt 0.003, wilcox 0.0082; conditional prediction +9.3: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  paper, rolling low: 5 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 4/5, 0.52, 4.6; baseline 5/5, 0.93, 12.6; V1 5/5, 0.56, 8.4
+      VMC-like - baseline, first attempt (triggered): +25.0 pts [+0.0, +75.0] (width 75.0), 4 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +25.8: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): +0.0 pts [-60.0, +60.0] (width 120.0), 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +0.0 pts [+0.0, +0.0] (width 0.0), 4 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +1.1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): -20.0 pts [-60.0, +0.0] (width 60.0), 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  fresh, turntable: 24 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 48/48, 0.56, 2.8; baseline 46/48, 0.98, 13.0; V1 48/48, 0.57, 4.7
+      VMC-like - baseline, first attempt (triggered): +45.8 pts [+29.2, +62.5] (width 33.3), 24 cases; Wilcoxon p zsplit 0.00022, pratt 0.00019, wilcox 0.00034; conditional prediction +16.9: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): +41.7 pts [+27.1, +56.2] (width 29.2), 24 cases; Wilcoxon p zsplit 0.00022, pratt 0.0002, wilcox 0.00032: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +4.2 pts [-12.5, +20.8] (width 33.3), 24 cases; Wilcoxon p zsplit 0.59, pratt 0.55, wilcox 0.63; conditional prediction +1.2: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): +4.2 pts [-12.5, +20.8] (width 33.3), 24 cases; Wilcoxon p zsplit 0.59, pratt 0.55, wilcox 0.63: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  fresh, rolling, a > 0.0247: 58 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 106/116, 0.60, 2.4; baseline 109/116, 0.97, 15.7; V1 108/116, 0.59, 3.2
+      VMC-like - baseline, first attempt (triggered): +44.4 pts [+32.4, +55.6] (width 23.1), 54 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 1.5e-07, pratt 1.2e-07, wilcox 3.4e-07; conditional prediction +16.4: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): +35.3 pts [+24.1, +46.6] (width 22.4), 58 cases; Wilcoxon p zsplit 3.1e-06, pratt 1.8e-06, wilcox 3.3e-06: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +18.5 pts [+9.3, +27.8] (width 18.5), 54 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.001, pratt 0.00035, wilcox 0.00043; conditional prediction -0.7: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): +14.7 pts [+5.2, +24.1] (width 19.0), 58 cases; Wilcoxon p zsplit 0.0063, pratt 0.003, wilcox 0.0058: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  fresh, rolling low: 6 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 10/12, 0.40, 3.4; baseline 10/12, 0.97, 11.7; V1 10/12, 0.45, 4.2
+      VMC-like - baseline, first attempt (triggered): +10.0 pts [+0.0, +30.0] (width 30.0), 5 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +21.9: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): +0.0 pts [+0.0, +0.0] (width 0.0), 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +20.0 pts [+0.0, +60.0] (width 60.0), 5 cases (1 left out: no triggered run in every arm); Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +0.4: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): +16.7 pts [+0.0, +50.0] (width 50.0), 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+
+======================================================================================================================
+Phase 3, reported (not judged): VMC-like against the ungated line-of-sight cost (final.csv, method VMC-style), paper cases
+======================================================================================================================
+  all: ok VMC-like 142/185 (76.8%, CI 70-82%), ungated 0/185 (0.0%, CI 0-2%)
+      VMC-like - ungated, ok (all runs): +76.8 pts [+64.9, +87.6] (width 22.7), 37 cases; Wilcoxon p zsplit 8.7e-08, pratt 8.5e-08, wilcox 2.2e-07: reported (secondary)
+      no IK goal per arm: VMC-like 0, ungated 0
+    triggered runs: VMC-like 156/185, ungated 0/185 (the ungated cost never triggers: no first-attempt comparison)
+  accelerating, pooled: ok VMC-like 116/155 (74.8%, CI 67-81%), ungated 0/155 (0.0%, CI 0-2%)
+      VMC-like - ungated, ok (all runs): +74.4 pts [+61.4, +86.2] (width 24.8), 32 cases; Wilcoxon p zsplit 7.3e-07, pratt 7.1e-07, wilcox 1.8e-06: reported (secondary)
+      no IK goal per arm: VMC-like 0, ungated 0
+    triggered runs: VMC-like 127/155, ungated 0/155 (the ungated cost never triggers: no first-attempt comparison)
+
+======================================================================================================================
+Phase 3, reported: logistic GEE odds ratios of VMC-like (clusters = case) for B and C, next to the case bootstrap
+======================================================================================================================
+  GEE as in the robustness section (logit, clusters = case, exchangeable, robust covariance, Wald 95% CI), on the runs of the
+  bootstrap comparison; conclusion: the CI lies above 0 (odds ratio: 1), below it, or contains it (none).
+  id   comparison                                     bootstrap, pts [95% CI] cases  odds ratio [95% CI]       p  conclusion
+  B1   paper, accelerating: VMC-like - baseline, ok    +33.8 [+18.1, +49.2]    32    4.46 [2.12, 9.39] 8.2e-05  same (+)
+  B2   fresh, accelerating: VMC-like - baseline, ok    +37.2 [+28.0, +46.3]    82    5.48 [3.37, 8.92] 7.3e-12  same (+)
+  C1   paper, all: VMC-like - V1, ok                    +9.2 [-0.5, +20.0]    37    1.59 [0.93, 2.69]   0.087  same (none)
+  C2   fresh, all: VMC-like - V1, ok                   +11.8 [+5.1, +18.4]   136    1.82 [1.29, 2.56] 0.00068  same (+)
+  C3   paper, accelerating: VMC-like - V1, ok          +10.0 [-0.8, +21.7]    32    1.68 [0.97, 2.92]   0.064  same (none)
+  C4   paper, turntable: VMC-like - V1, ok             +22.2 [+6.7, +44.4]     9    3.59 [0.87, 14.73]   0.076  DIFFERS: bootstrap +, odds ratio none
+  C5   paper, rolling a > 0.0247: VMC-like - V1, ok     +5.2 [-7.8, +18.9]    23    1.33 [0.73, 2.43]    0.35  same (none)
+  C6   paper, static: VMC-like - V1, ok                 +4.0 [-12.0, +24.0]     5    1.57 [0.25, 10.03]    0.63  same (none)
+  C7   fresh, accelerating: VMC-like - V1, ok          +11.6 [+3.0, +20.1]    82    1.88 [1.18, 3.00]  0.0079  same (+)
+  C8   fresh, constant speed: VMC-like - V1, ok         -2.1 [-18.8, +14.6]    24    0.91 [0.45, 1.84]     0.8  same (none)
+  C9   fresh, static: VMC-like - V1, ok                +25.0 [+8.3, +39.6]    24    3.37 [1.44, 7.91]  0.0052  same (+)
+
+======================================================================================================================
+Phase 3, reported: Holm-adjusted p over the 12 checks of A and B
+======================================================================================================================
+  p: two-sided bootstrap p from the draws of the check's CI, for the conditional prediction (A) or 0 (B). At family-wise 5%: an A
+  check is not met if its Holm p < 0.05; a B check is met if the estimate is > 0 and its Holm p < 0.05.
+  id   check                                                   null        p   Holm p  verdict -> at family-wise 5%
+  A1   paper, accelerating: VMC-like - baseline, ok1          +16.7   0.0042   0.0252  NOT MET -> NOT MET
+  A2   paper, turntable: VMC-like - baseline, ok1             +16.8   0.0001   0.0012  NOT MET -> NOT MET
+  A3   paper, rolling a > 0.0247: VMC-like - baseline, ok1    +16.6    0.456        1  met -> met
+  A4   fresh, accelerating: VMC-like - baseline, ok1          +16.6   0.0001   0.0012  NOT MET -> NOT MET
+  A5   fresh, constant speed: VMC-like - baseline, ok1        +11.8    0.497        1  met -> met
+  A6   paper, accelerating: VMC-like - V1, ok1                 +1.4   0.0087   0.0435  NOT MET -> NOT MET
+  A7   paper, turntable: VMC-like - V1, ok1                    +0.6   0.0009   0.0063  NOT MET -> NOT MET
+  A8   paper, rolling a > 0.0247: VMC-like - V1, ok1           +1.7    0.138    0.551  met -> met
+  A9   fresh, accelerating: VMC-like - V1, ok1                 -0.1   0.0005    0.004  NOT MET -> NOT MET
+  A10  fresh, constant speed: VMC-like - V1, ok1               -7.6    0.355        1  met -> met
+  B1   paper, accelerating: VMC-like - baseline, ok               0   0.0001   0.0012  met -> met
+  B2   fresh, accelerating: VMC-like - baseline, ok               0   0.0001   0.0012  met -> met
+  verdicts that change at family-wise 5%: none
+
+======================================================================================================================
+Phase 3: every check (A: met / not met on the conditional prediction, pre-run reported; B: 95% CI above 0; C: equivalence)
+======================================================================================================================
+  id   check                                                predicted  pre-run  observed            95% CI  width  verdict
+  A1   paper, accelerating: VMC-like - baseline, ok1            +16.7    +14.7     +42.4    [+25.0, +59.0]   34.0  NOT MET, pre-run outside
+  A2   paper, turntable: VMC-like - baseline, ok1               +16.8    +12.7     +90.0    [+80.0, +97.5]   17.5  NOT MET, pre-run outside
+  A3   paper, rolling a > 0.0247: VMC-like - baseline, ok1      +16.6    +15.7     +23.4     [+4.8, +40.8]   35.9  met, pre-run inside
+  A4   fresh, accelerating: VMC-like - baseline, ok1            +16.6    +16.4     +44.9    [+35.3, +54.5]   19.2  NOT MET, pre-run outside
+  A5   fresh, constant speed: VMC-like - baseline, ok1          +11.8        -     +18.4     [+2.6, +36.8]   34.2  met
+  A6   paper, accelerating: VMC-like - V1, ok1                   +1.4     -0.8     +14.8     [+4.6, +26.4]   21.8  NOT MET, pre-run outside
+  A7   paper, turntable: VMC-like - V1, ok1                      +0.6     -3.9     +25.0     [+7.5, +50.0]   42.5  NOT MET, pre-run outside
+  A8   paper, rolling a > 0.0247: VMC-like - V1, ok1             +1.7     +0.8     +10.8     [-0.7, +24.0]   24.8  met, pre-run inside
+  A9   fresh, accelerating: VMC-like - V1, ok1                   -0.1     -0.3     +14.1     [+5.8, +22.4]   16.7  NOT MET, pre-run outside
+  A10  fresh, constant speed: VMC-like - V1, ok1                 -7.6        -      +2.8    [-16.7, +25.0]   41.7  met
+  B1   paper, accelerating: VMC-like - baseline, ok               > 0        -     +33.8    [+18.1, +49.2]   31.1  met
+  B2   fresh, accelerating: VMC-like - baseline, ok               > 0        -     +37.2    [+28.0, +46.3]   18.3  met
+  id   check                                                 observed    90% CI (label)            95% CI  label (margin +-10 pts)
+  C1   paper, all: VMC-like - V1, ok                             +9.2     [+1.1, +17.8]     [-0.5, +20.0]  inconclusive
+  C2   fresh, all: VMC-like - V1, ok                            +11.8     [+6.2, +17.3]     [+5.1, +18.4]  different
+  C3   paper, accelerating: VMC-like - V1, ok                   +10.0     [+0.8, +19.8]     [-0.8, +21.7]  inconclusive
+  C4   paper, turntable: VMC-like - V1, ok                      +22.2     [+6.7, +40.0]     [+6.7, +44.4]  different
+  C5   paper, rolling a > 0.0247: VMC-like - V1, ok              +5.2     [-5.7, +16.5]     [-7.8, +18.9]  inconclusive
+  C6   paper, static: VMC-like - V1, ok                          +4.0     [-8.0, +20.0]    [-12.0, +24.0]  inconclusive
+  C7   fresh, accelerating: VMC-like - V1, ok                   +11.6     [+4.9, +18.3]     [+3.0, +20.1]  different
+  C8   fresh, constant speed: VMC-like - V1, ok                  -2.1    [-14.6, +10.4]    [-18.8, +14.6]  inconclusive
+  C9   fresh, static: VMC-like - V1, ok                         +25.0    [+12.5, +37.5]     [+8.3, +39.6]  different
+  A: 4 of 10 met; B: 2 of 2 met; pre-run number inside the CI in 2 of 8; C: equivalent 0, different 4, inconclusive 5
+  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: none
+  'no IK goal' in the Phase 3 test: paper VMC-like 0/185; paper baseline 1/185; paper V1 1/185; paper ungated 0/185; fresh VMC-like 0/272; fresh baseline 0/272; fresh V1 0/272

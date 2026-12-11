@@ -16,7 +16,8 @@ paper_figs.py takes the rows of Fig. 6 from effect_rows() here, so the figure an
 After these, the Phase 2 sections check the new runs against results/PREREGISTRATION_phase2.md (analysis definitions in
 results/PHASE2_LOG.md) and end with a table of every primary check; they come last so that the lines above keep their
 numbers. The robustness section after them gives logistic GEE odds ratios next to the case bootstrap of the main
-comparisons, and Holm-adjusted p-values of the Phase 2 primary checks.
+comparisons, and Holm-adjusted p-values of the Phase 2 primary checks. The Phase 3 section comes last: the VMC-like
+baseline checked against results/PREREGISTRATION_phase3.md.
 """
 import os
 import re
@@ -696,6 +697,220 @@ def robustness(src, par, gr):
     return L
 
 
+# ---------------------------------------------------------------- Phase 3 (results/PREREGISTRATION_phase3.md)
+P3_GROUPS = {"accelerating, pooled": ("rolling", "turntable"), "turntable": ("turntable",), "rolling, a > 0.0247": ("rolling",),
+             "constant speed": ("constant",), "static": ("static",), "rolling low": ("rolling low",),
+             "all": ("static", "varying", "constant", "turntable", "rolling", "rolling low")}
+P3_SHORT = {"accelerating, pooled": "accelerating", "rolling, a > 0.0247": "rolling a > 0.0247"}
+
+
+def phase3(src, par, gr):
+    """The Phase 3 checks (results/PREREGISTRATION_phase3.md): the VMC-like baseline (vmc/vmc.csv) against the baseline and
+    V1 runs of final.csv (the test's 37 paper cases x seeds 3-7) and fresh.csv (136 cases x seeds 3-4). Pre-run numbers
+    from PREREGISTRATION_phase3_prerun.md; the selection from tuning_vmc/."""
+    import json
+    from statsmodels.stats.multitest import multipletests
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    CHECKS.clear()
+    IK_REDO.clear()
+    g = gr["IMM"]
+    L = [head("Phase 3: the VMC-like baseline (vmc/vmc.csv) checked against results/PREREGISTRATION_phase3.md (log: results/PHASE3_LOG.md)")]
+    say = L.append
+    say(f"  frozen rule as in Phase 2: model C p_max {par['p_max']:.3f}, sigma {par['sigma']:.3f} mm, delta_perp {par['delta_perp']:.3f} mm; "
+        f"IMM natural-occlusion growth (e0 mm, v mm/s, a mm/s^2, s) {g['e0']:.2f}, {g['v']:.2f}, {g['a']:.2f}, {g['s']:.2f}; delta 10 mm")
+    say("  A met: the conditional prediction (the frozen rule on the runs' blind times, paired per case) lies inside the 95% CI. B met: the")
+    say("  95% CI lies above 0. C (TOST, margin +-10 pts): 'equivalent' if the 90% CI (percentiles 5 and 95 of the same 20,000 draws) lies")
+    say("  inside (-10, +10); 'different' if not and the 95% CI excludes 0; else 'inconclusive'. Pre-run: PREREGISTRATION_phase3_prerun.md")
+    say("  (reported, not judged). Paired per case, boot_ci (20,000), Wilcoxon zsplit / pratt / wilcox; paper: final.csv runs of the test's")
+    say("  37 cases x seeds 3-7; fresh: fresh.csv, 136 cases x seeds 3-4; groups: paper_numbers.groups, per run.")
+
+    # ------------------------------------------------------------ tuning and the winner
+    T, S, best = rd("tuning_vmc/runs.csv"), rd("tuning_vmc/selection.csv"), json.load(open(f"{src}/tuning_vmc/best_params.json"))
+    summ = open(f"{src}/tuning_vmc/summary.txt").read()
+    rank = re.findall(r"^\d+\. trial (\d+):.*\n\s+search score [\d.]+\s+mean score ([\d.]+)", summ, re.M)
+    imp = re.findall(r"^  (\w+)\s+([\d.]+)$", summ.split("parameter importance:")[1], re.M)
+    V1f = pd.concat([rd(f"{d}/runs.csv").assign(study=d) for d in ("tuning_vis_night1", "tuning_vis")])
+    n1 = V1f.groupby(["study", "trial"]).size()
+    nv = T.groupby("trial").size()
+    val = sum(len(rd(f"{d}/validation.csv")) for d in ("tuning_vis_night1", "tuning_vis"))
+    say(head("Phase 3: tuning budget, the winner and the parameter importance (tuning_vmc/)"))
+    say(f"  search, 104 tuning cases x seeds 0-1: VMC-like {len(nv)} trials ({int((nv == 208).sum())} complete, {int((nv == 104).sum())} pruned), "
+        f"{len(T)} runs; V1's family (tuning_vis_night1/, tuning_vis/) {len(n1)} trials ({int((n1 == 208).sum())} complete, "
+        f"{int((n1 == 104).sum())} pruned), {len(V1f)} runs")
+    say(f"  selection: {S.trial.nunique()} candidates x {len(S) // S.trial.nunique()} runs (tuning cases x seeds 2-3) = {len(S)} runs; V1's family "
+        f"validation: {val} runs on the paper cases")
+    p = best["params"]
+    r0 = next(i for i, (t, _) in enumerate(rank, 1) if t == "0")
+    say(f"  winner: trial {best['trial']}, mean score per run {best['mean_score']:.4f} (second: trial {rank[1][0]}, {float(rank[1][1]):.4f}); "
+        f"w {p['w_vis']:.4g} (alpha = w / 0.1^gamma = {best['alpha']:.4g}), gamma {p['vmc_gamma']:.3f}, zeta {p['zeta']:.3f} m/s,")
+    say(f"    d_s {p['d_s']:.4f} m (VMC's published value 0.05 m; searched 0-0.10 m), d_i {best['d_i']:.3f} m (d_i - d_s {p['dd_i']:.3f} m)")
+    say(f"  first trial (VMC's published d_s 0.05 m; w 1, gamma 3, zeta 1 m/s, d_i 0.30 m from VMC's project code): selection rank {r0} of "
+        f"{len(rank)}, mean score {float(rank[r0 - 1][1]):.4f}")
+    say("  parameter importance (optuna fANOVA over the 64 trials, tuning_vmc/summary.txt): " + ", ".join(f"{k} {float(v):.3f}" for k, v in imp))
+
+    # ------------------------------------------------------------ the runs
+    V = rd("vmc/vmc.csv")
+    final = rd("final/final.csv")
+    F, Fr = grouped(final, rd("fresh/fresh.csv"))
+    P, Q = V[V.set == "paper"].copy(), V[V.set == "fresh"].copy()
+    P["a"] = [paper_accel(c, s) for c, s in zip(P.case, P.seed)]
+    Q["a"] = Q.a.where(~Q.case.str.contains(r"_s0\.0_"), 0.0)
+    Fv = final[(final.method == "VMC-style") & final.case.isin(P.case)].copy()
+    Fv["a"] = [paper_accel(c, s) for c, s in zip(Fv.case, Fv.seed)]
+    A = {"paper": {"VMC-like": P, "baseline": F[(F.method == "baseline") & F.case.isin(P.case)], "V1": F[(F.method == "V1") & F.case.isin(P.case)],
+                   "ungated": Fv},
+         "fresh": {"VMC-like": Q, "baseline": Fr[Fr.method == "baseline"], "V1": Fr[Fr.method == "V1"]}}
+    A = {s: {m: runs(X.assign(g=groups(X)), g, 10.0, par) for m, X in d.items()} for s, d in A.items()}
+    sub = lambda s, grp, ms: {m: A[s][m][A[s][m].g.isin(P3_GROUPS[grp])] for m in ms}
+    short = lambda grp: P3_SHORT.get(grp, grp)
+    per_arm = lambda Y: "per arm: triggered / runs, median blind [s], median e_trig [mm]: " + "; ".join(
+        f"{m} {int(Z.t.sum())}/{len(Z)}, {Z[Z.t].blind.median():.2f}, {1e3 * Z[Z.t].e_trig.median():.1f}" for m, Z in Y.items())
+    pre = {k: float(v) / 100 for k, v in re.findall(r"^\| (A\d+) \|[^|]*\|[^|]*\| ([+-]\d+\.\d) \|",
+                                                   open(f"{src}/PREREGISTRATION_phase3_prerun.md").read(), re.M)}
+
+    # ------------------------------------------------------------ A
+    say(head("Phase 3, A: first attempt (ok1 of triggered runs), the frozen probabilistic rule; VMC-like - baseline (A1-A5), - V1 (A6-A10)"))
+    cells = (("paper", "accelerating, pooled"), ("paper", "turntable"), ("paper", "rolling, a > 0.0247"), ("fresh", "accelerating, pooled"),
+             ("fresh", "constant speed"))
+    for i, (s, grp) in enumerate(cells):
+        Y = sub(s, grp, ("VMC-like", "baseline", "V1"))
+        say(f"  {s}, {grp}: {Y['VMC-like'].case.nunique()} cases; " + per_arm(Y))
+        for j, other in ((i + 1, "baseline"), (i + 6, "V1")):
+            compare(L, f"    A{j} VMC-like - {other}", sub(s, grp, ("VMC-like", other)), {"VMC-like": 1, other: -1}, cid=f"A{j}",
+                    pre=pre.get(f"A{j}"), what=f"{s}, {short(grp)}: VMC-like - {other}, ok1")
+    CHECKS.sort(key=lambda c: int(c["id"][1:]))
+
+    # ------------------------------------------------------------ B
+    say(head("Phase 3, B: clean grasps (ok, all runs), VMC-like - baseline > 0 (B1, B2); constant speed reported"))
+    arms_b = {f"B{i}": (f"{s}, accelerating: VMC-like - baseline, ok", sub(s, "accelerating, pooled", ("VMC-like", "baseline")))
+              for i, s in ((1, "paper"), (2, "fresh"))}
+    for cid, (what, X) in arms_b.items():
+        say(f"  {what.split(':')[0]}: ok " + ", ".join(f"{m} {counts(Z)}" for m, Z in X.items()))
+        compare(L, f"    {cid}", X, {"VMC-like": 1, "baseline": -1}, cid=cid, kind=">0", col="ok", trig=False, what=what)
+    X = sub("fresh", "constant speed", ("VMC-like", "baseline"))
+    say("  fresh, constant speed: ok " + ", ".join(f"{m} {counts(Z)}" for m, Z in X.items()))
+    compare(L, "    VMC-like - baseline (reported)", X, {"VMC-like": 1, "baseline": -1}, kind=None, col="ok", trig=False)
+
+    # ------------------------------------------------------------ C
+    say(head("Phase 3, C: VMC-like - V1 in clean grasps (ok, all runs), equivalence (TOST, margin +-10 pts): 90% CI for the label, 95% CI"))
+    EQ, arms_c = [], {}
+
+    def equiv(X, drop=()):
+        d = contrast(X, {"VMC-like": 1, "V1": -1}, "ok", False, drop)[0]
+        l90, h90, l95, h95 = np.percentile(boot_draws(d.values), [5, 95, 2.5, 97.5])
+        lab = "equivalent" if -0.10 < l90 and h90 < 0.10 else "different" if l95 > 0 or h95 < 0 else "inconclusive"
+        return d, l90, h90, l95, h95, lab
+
+    for cid, s, grp in (("C1", "paper", "all"), ("C2", "fresh", "all"), ("C3", "paper", "accelerating, pooled"), ("C4", "paper", "turntable"),
+                        ("C5", "paper", "rolling, a > 0.0247"), ("C6", "paper", "static"), ("C7", "fresh", "accelerating, pooled"),
+                        ("C8", "fresh", "constant speed"), ("C9", "fresh", "static")):
+        X = sub(s, grp, ("VMC-like", "V1"))
+        what = f"{s}, {short(grp)}: VMC-like - V1, ok"
+        arms_c[cid] = (what, X)
+        d, l90, h90, l95, h95, lab = equiv(X)
+        note = " (the 95% CI also excludes 0)" if lab == "equivalent" and (l95 > 0 or h95 < 0) else ""
+        say(f"  {cid} {s}, {grp}: {PTS(d.mean())} pts; 90% CI [{PTS(l90)}, {PTS(h90)}], 95% CI [{PTS(l95)}, {PTS(h95)}], {len(d)} cases; ok "
+            + ", ".join(f"{m} {int(Z.ok.sum())}/{len(Z)}" for m, Z in X.items()) + f": {lab}{note}")
+        k = {m: int(Z.ik.sum()) for m, Z in X.items()}
+        line = "      no IK goal per arm: " + ", ".join(f"{m} {n}" for m, n in k.items())
+        if max(k.values()) - min(k.values()) > 2:
+            drop = pd.concat([unit(Z[Z.ik]) for Z in X.values()]).unique()
+            d2, a90, b90, a95, b95, lab2 = equiv(X, drop)
+            line += (f"; they differ by more than 2, so again without the {len(drop)} units with one: {PTS(d2.mean())}; 90% CI [{PTS(a90)}, "
+                     f"{PTS(b90)}], 95% CI [{PTS(a95)}, {PTS(b95)}]: {lab2}")
+            IK_REDO.append(f"{cid} {what}: {lab} -> without them {lab2}")
+        say(line)
+        EQ.append(dict(id=cid, what=what, est=d.mean(), l90=l90, h90=h90, l95=l95, h95=h95, label=lab + note))
+
+    # ------------------------------------------------------------ static balls
+    say(head("Phase 3, static balls (descriptive): outcome per method, classes as in Phase 2 Exp. 3; first contact of the VMC-like bumps"))
+    cls = ["ok", "bump", "other contact", "timeout", "miss", "no IK goal"]
+    for s in ("paper", "fresh"):
+        Y = sub(s, "static", ("baseline", "V1", "VMC-like"))
+        say(f"  {s}, {Y['VMC-like'].case.nunique()} cases, {len(Y['VMC-like'])} runs per method: " + ";  ".join(
+            f"{m}: " + ", ".join(f"{k} {int((outcome(Z) == k).sum())}" for k in cls) for m, Z in Y.items()))
+        for m, Z in Y.items():
+            B = Z[outcome(Z) == "bump"]
+            say(f"    {m} bumps {len(B)}: ball touched before the trigger in {int((B.ball_before_trigger > 0).sum())}, by a non-finger link in "
+                f"{int((B.ball_other > 0).sum())}; first robot-ball contact (controller state / robot body): "
+                + (", ".join(f"{st} / {bd} {n}" for (st, bd), n in B.groupby(["touch_state", "touch_body"]).size().items())
+                   if "touch_state" in B else "not logged in final.csv / fresh.csv"))
+
+    # ------------------------------------------------------------ reported
+    say(head("Phase 3, reported (not judged): the rule on static balls; the other rows of EFFECT_GROUPS"))
+    for s, grp in (("paper", "static"), ("fresh", "static"), ("paper", "rolling low"), ("fresh", "turntable"), ("fresh", "rolling, a > 0.0247"),
+                   ("fresh", "rolling low")):
+        Y = sub(s, grp, ("VMC-like", "baseline", "V1"))
+        say(f"  {s}, {grp}: {Y['VMC-like'].case.nunique()} cases; " + per_arm(Y))
+        for other in ("baseline", "V1"):
+            X = sub(s, grp, ("VMC-like", other))
+            compare(L, f"    VMC-like - {other}, first attempt (triggered)", X, {"VMC-like": 1, other: -1}, kind=None)
+            if grp != "static":
+                compare(L, f"    VMC-like - {other}, ok (all runs)", X, {"VMC-like": 1, other: -1}, kind=None, col="ok", trig=False)
+
+    say(head("Phase 3, reported (not judged): VMC-like against the ungated line-of-sight cost (final.csv, method VMC-style), paper cases"))
+    for grp in ("all", "accelerating, pooled"):
+        X = sub("paper", grp, ("VMC-like", "ungated"))
+        say(f"  {grp}: ok " + ", ".join(f"{m} {counts(Z)}" for m, Z in X.items()))
+        compare(L, "    VMC-like - ungated, ok (all runs)", X, {"VMC-like": 1, "ungated": -1}, kind=None, col="ok", trig=False)
+        say("    triggered runs: " + ", ".join(f"{m} {int(Z.t.sum())}/{len(Z)}" for m, Z in X.items()) + " (the ungated cost never triggers: no "
+            "first-attempt comparison)")
+
+    say(head("Phase 3, reported: logistic GEE odds ratios of VMC-like (clusters = case) for B and C, next to the case bootstrap"))
+    say("  GEE as in the robustness section (logit, clusters = case, exchangeable, robust covariance, Wald 95% CI), on the runs of the")
+    say("  bootstrap comparison; conclusion: the CI lies above 0 (odds ratio: 1), below it, or contains it (none).")
+    say(f"  {'id':4s} {'comparison':46s} {'bootstrap, pts [95% CI]':>23s} {'cases':>5s}  {'odds ratio [95% CI]':>19s} {'p':>7s}  conclusion")
+    for cid, (what, X) in {**arms_b, **arms_c}.items():
+        other = next(m for m in X if m != "VMC-like")
+        d = contrast(X, {"VMC-like": 1, other: -1}, "ok", False)[0]
+        lo, hi = boot_ci(d.values)
+        sep, r = gee(X, {"VMC-like": {"VMC-like": 1}, other: {"VMC-like": 0}}, "ok", False)
+        line = f"  {cid:4s} {what:46s} {PTS(d.mean()):>6s} [{PTS(lo)}, {PTS(hi)}] {len(d):5d}  "
+        if sep:
+            say(line + f"not estimable: separation ({', '.join(sep)} ok)")
+            continue
+        o, olo, ohi, pv = r["VMC-like"]
+        cb, cg = ("+" if a > c else "-" if b < c else "none" for a, b, c in ((lo, hi, 0), (olo, ohi, 1)))
+        say(line + f"{o:6.2f} [{olo:.2f}, {ohi:.2f}] {pv:7.2g}  " + (f"same ({cb})" if cb == cg else f"DIFFERS: bootstrap {cb}, odds ratio {cg}"))
+
+    say(head("Phase 3, reported: Holm-adjusted p over the 12 checks of A and B"))
+    for c in CHECKS:
+        c["p"] = boot_p(c["boot"], c["pred"] if c["kind"] == "value" else 0.0)
+    q = multipletests([c["p"] for c in CHECKS], method="holm")[1]
+    say("  p: two-sided bootstrap p from the draws of the check's CI, for the conditional prediction (A) or 0 (B). At family-wise 5%: an A")
+    say("  check is not met if its Holm p < 0.05; a B check is met if the estimate is > 0 and its Holm p < 0.05.")
+    say(f"  {'id':4s} {'check':52s} {'null':>7s} {'p':>8s} {'Holm p':>8s}  verdict -> at family-wise 5%")
+    fw = {}
+    for c, h in zip(CHECKS, q):
+        fw[c["id"]] = h >= 0.05 if c["kind"] == "value" else c["est"] > 0 and h < 0.05
+        say(f"  {c['id']:4s} {c['what']:52s} {PTS(c['pred']) if c['kind'] == 'value' else '0':>7s} {c['p']:8.3g} {h:8.3g}  "
+            f"{'met' if c['met'] else 'NOT MET'} -> {'met' if fw[c['id']] else 'NOT MET'}")
+    ch = [c["id"] for c in CHECKS if c["met"] != fw[c["id"]]]
+    say(f"  verdicts that change at family-wise 5%: {', '.join(ch) or 'none'}")
+
+    # ------------------------------------------------------------ every check
+    say(head("Phase 3: every check (A: met / not met on the conditional prediction, pre-run reported; B: 95% CI above 0; C: equivalence)"))
+    say(f"  {'id':4s} {'check':52s} {'predicted':>9s} {'pre-run':>8s} {'observed':>9s} {'95% CI':>17s} {'width':>6s}  verdict")
+    for c in CHECKS:
+        pred = "> 0" if c["kind"] == ">0" else PTS(c["pred"])
+        pr = "-" if c["pre"] is None else PTS(c["pre"])
+        ci, wd = f"[{PTS(c['lo'])}, {PTS(c['hi'])}]", PTS(c["hi"] - c["lo"]).lstrip("+")
+        say(f"  {c['id']:4s} {c['what']:52s} {pred:>9s} {pr:>8s} {PTS(c['est']):>9s} {ci:>17s} {wd:>6s}  " + ("met" if c["met"] else "NOT MET")
+            + ("" if c["pre_in"] is None else f", pre-run {'inside' if c['pre_in'] else 'outside'}"))
+    say(f"  {'id':4s} {'check':52s} {'observed':>9s} {'90% CI (label)':>17s} {'95% CI':>17s}  label (margin +-10 pts)")
+    for e in EQ:
+        c90, c95 = (f"[{PTS(e['l' + k])}, {PTS(e['h' + k])}]" for k in ("90", "95"))
+        say(f"  {e['id']:4s} {e['what']:52s} {PTS(e['est']):>9s} {c90:>17s} {c95:>17s}  {e['label']}")
+    n_pre = [c["pre_in"] for c in CHECKS if c["pre_in"] is not None]
+    na = [c for c in CHECKS if c["kind"] == "value"]
+    say(f"  A: {sum(c['met'] for c in na)} of {len(na)} met; B: {sum(c['met'] for c in CHECKS if c['kind'] == '>0')} of 2 met; pre-run number inside "
+        f"the CI in {sum(n_pre)} of {len(n_pre)}; C: " + ", ".join(f"{k} {sum(e['label'].startswith(k) for e in EQ)}"
+                                                                    for k in ("equivalent", "different", "inconclusive")))
+    say("  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: " + ("; ".join(IK_REDO) or "none"))
+    say("  'no IK goal' in the Phase 3 test: " + "; ".join(f"{s} {m} {int(Z.ik.sum())}/{len(Z)}" for s, d in A.items() for m, Z in d.items()))
+    return L
+
+
 def main(src):
     rd = lambda f: pd.read_csv(f"{src}/{f}")
     final, abl, fresh, rule, sweep, delta, test = (rd(f) for f in (
@@ -969,7 +1184,7 @@ def main(src):
     say("  'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script")
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
-    return L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr)
+    return L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
 
 
 if __name__ == "__main__":

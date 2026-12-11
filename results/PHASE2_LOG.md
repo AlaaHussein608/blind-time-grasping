@@ -239,3 +239,22 @@ Added after the Step 3 analysis and not preregistered. The output goes after lin
   - In all 37 value checks, the unadjusted p is below 0.05 exactly where the 95% CI excludes the prediction.
   - No deviation from the definitions above. `requirements.txt` gains statsmodels==0.15.0, installed with numpy,
     pandas and scipy held at their versions.
+
+- 2026-12-12 00:41 **The runner's exit code (found in Phase 3).** `code/phase2_run.sh` always exited 0, like `phase3_run.sh`
+  before 20dae34. Its last command is the `echo` of the last step's end line, so the script's exit status was that of
+  the echo, whatever the steps returned.
+  - Each step's own exit code was captured (`rc=$?`) and logged above: all seven steps ended with exit 0.
+  - Nothing used the runner's exit status. Each night was started by hand, and no step was chained to it.
+  - Completeness was verified on the outputs instead (rechecked 2026-12-12):
+    - Row counts as planned:
+      - `delta_matched.csv` 3330 (30 cells × 111);
+      - `mechanism.csv` 370 (2 × 185);
+      - `near_threshold.csv` 600 (2 methods × 300);
+      - `refresh.csv` 370 (2 × 185);
+      - `refresh_delta/delta_matched.csv` 555 (5 × 111);
+      - `sensitivity.csv` 1480 (8 × 185);
+      - `neverblind_rerun.csv` 166.
+    - No duplicated run key (case, seed and cell) in any of them.
+    - The runner's stdout has no Traceback and no line with "error" or "exception":
+      `~/Dynamic_Grasping/phase2_logs/night1.out` (62 lines) and `night2.out` (74 lines).
+    - The only runs that ended in an exception are the 49 `no IK goal` runs listed above (28, 7, 3; 3, 8).

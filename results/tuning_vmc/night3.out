@@ -94,3 +94,4 @@ paper seed 6: ok 26/37, first attempt 26
 paper seed 7: ok 29/37, first attempt 29
 fresh seed 3: ok 103/136, first attempt 103
 fresh seed 4: ok 110/136, first attempt 110
+fatal: unable to access 'https://github.com/AlaaHussein608/blind-time-grasping.git/': Could not resolve host: github.com
