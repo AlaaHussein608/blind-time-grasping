@@ -103,3 +103,7 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
     - the commit function, in a throwaway repository.
 - 2026-12-11 20:05 step 3: start tune_vis.py --family vmc --validate-only
 - 2026-12-11 23:21 step 3: end tune_vis.py --family vmc --validate-only (exit 0)
+- 2026-12-11 23:21 night 3: commit 61309ec, Phase 3 selection: 12 candidates x 208 runs; best_params.json, before any test run (push exit 128)
+- 2026-12-11 23:22 night 3: commit b4377ee, Phase 3 pre-run numbers, before any test run (push exit 128)
+- 2026-12-11 23:22 step 4: start vmc_test.py
+- 2026-12-11 23:51 step 4: end vmc_test.py (exit 0)

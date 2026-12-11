@@ -1,0 +1,96 @@
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+selected trial 44: mean score 0.7468, ok 161/208
+selected trial 48: mean score 0.7395, ok 159/208
+selected trial 55: mean score 0.7385, ok 158/208
+selected trial 28: mean score 0.7521, ok 162/208
+selected trial 9: mean score 0.7609, ok 163/208
+selected trial 26: mean score 0.6924, ok 148/208
+selected trial 11: mean score 0.7436, ok 160/208
+selected trial 14: mean score 0.7415, ok 159/208
+selected trial 59: mean score 0.7400, ok 160/208
+selected trial 63: mean score 0.7380, ok 159/208
+selected trial 7: mean score 0.7045, ok 151/208
+selected trial 0: mean score 0.6202, ok 132/208
+
+candidates ranked by mean score per run (104 tuning cases x seeds [2, 3])
+
+1. trial 9: w_vis=62.74, vmc_gamma=1.748, zeta=0.4969, d_s=0.006023, dd_i=0.2067
+   search score 152.43   mean score 0.7609   ok 163/208   mean t_grasp 2.91 s
+2. trial 28: w_vis=37.56, vmc_gamma=1.849, zeta=0.02638, d_s=0.08657, dd_i=0.02143
+   search score 153.51   mean score 0.7521   ok 162/208   mean t_grasp 3.44 s
+3. trial 44: w_vis=32.78, vmc_gamma=1.57, zeta=0.03333, d_s=0.09766, dd_i=0.03854
+   search score 157.17   mean score 0.7468   ok 161/208   mean t_grasp 3.52 s
+4. trial 11: w_vis=14.48, vmc_gamma=3.158, zeta=0.07638, d_s=0.07024, dd_i=0.09868
+   search score 151.81   mean score 0.7436   ok 160/208   mean t_grasp 3.33 s
+5. trial 14: w_vis=34.39, vmc_gamma=1.59, zeta=0.04709, d_s=0.05325, dd_i=0.05466
+   search score 151.20   mean score 0.7415   ok 159/208   mean t_grasp 3.00 s
+6. trial 59: w_vis=54.35, vmc_gamma=1.725, zeta=0.02939, d_s=0.07939, dd_i=0.03319
+   search score 151.10   mean score 0.7400   ok 160/208   mean t_grasp 3.80 s
+7. trial 48: w_vis=19.03, vmc_gamma=1.147, zeta=0.06704, d_s=0.08938, dd_i=0.02594
+   search score 155.78   mean score 0.7395   ok 159/208   mean t_grasp 3.26 s
+8. trial 55: w_vis=17.41, vmc_gamma=1.552, zeta=0.0248, d_s=0.08544, dd_i=0.02257
+   search score 154.58   mean score 0.7385   ok 158/208   mean t_grasp 2.78 s
+9. trial 63: w_vis=27.63, vmc_gamma=1.149, zeta=0.04439, d_s=0.09823, dd_i=0.02598
+   search score 150.68   mean score 0.7380   ok 159/208   mean t_grasp 3.45 s
+10. trial 7: w_vis=21.03, vmc_gamma=3.097, zeta=0.1634, d_s=0.05684, dd_i=0.02526
+   search score 150.26   mean score 0.7045   ok 151/208   mean t_grasp 2.96 s
+11. trial 26: w_vis=9.916, vmc_gamma=2.142, zeta=0.02174, d_s=0.08136, dd_i=0.05841
+   search score 151.82   mean score 0.6924   ok 148/208   mean t_grasp 2.69 s
+12. trial 0: w_vis=1, vmc_gamma=3, zeta=1, d_s=0.05, dd_i=0.25
+   search score 127.93   mean score 0.6202   ok 132/208   mean t_grasp 2.28 s
+
+winner: trial 9
+
+parameter importance:
+  dd_i      0.511
+  w_vis     0.160
+  d_s       0.132
+  vmc_gamma 0.112
+  zeta      0.085
+fatal: unable to access 'https://github.com/AlaaHussein608/blind-time-grasping.git/': Could not resolve host: github.com
+# Phase 3 pre-run numbers
+
+Written 2026-12-11 23:22 by `code/vmc_prerun.py`, after the selection and before any test run (`PREREGISTRATION_phase3.md` §5 A). Reported, not judged.
+
+- Winner (`results/tuning_vmc/best_params.json`): trial 9; w 62.74, γ 1.748, ζ 0.4969 m/s, d_s 0.006023 m, d_i 0.2127 m; mean score per run 0.7609 on the tuning cases × seeds 2-3.
+- Frozen rule, fitted as in `paper_numbers.main`: model C p_max 1.000, sigma 4.446 mm, delta_perp 16.295 mm, delta 10 mm; IMM natural-occlusion growth e0 1.30 mm, v 0.45 mm/s, a 13.76 mm/s², s 1.13.
+- Each number: the rule term of the winner's 208 selection runs in the motion group, minus the rule term of the existing baseline (A1-A4) or V1 (A6-A9) runs of the test set in that group (`final.csv`: 37 paper cases × seeds 3-7; `fresh.csv`: 136 fresh cases × seeds 3-4).
+- Rule term: the frozen rule's predicted first-attempt success from each triggered run's blind time; the mean over each case's triggered runs, then over the cases.
+- Groups: `paper_numbers.groups`. Tuning cases: rolling friction a = 5/7 μ_r g with the case's fixed μ_r; turntable v²/r.
+
+| ID | Comparison | Set, group | Pre-run [pts] | Selection runs: term (cases, runs) | Test-set runs: term (cases, runs) |
+|---|---|---|---|---|---|
+| A1 | VMC-like − baseline | paper, accelerating, pooled | +14.7 | 0.758 (75, 148) | 0.611 (29, 132) |
+| A2 | VMC-like − baseline | paper, turntable | +12.7 | 0.716 (24, 48) | 0.589 (9, 42) |
+| A3 | VMC-like − baseline | paper, rolling, a > 0.0247 | +15.7 | 0.778 (51, 100) | 0.621 (20, 90) |
+| A4 | VMC-like − baseline | fresh, accelerating, pooled | +16.4 | 0.758 (75, 148) | 0.594 (79, 155) |
+| A5 | VMC-like − baseline | fresh, constant speed | none | no constant speed tuning cases | |
+| A6 | VMC-like − V1 | paper, accelerating, pooled | -0.8 | 0.758 (75, 148) | 0.766 (28, 130) |
+| A7 | VMC-like − V1 | paper, turntable | -3.9 | 0.716 (24, 48) | 0.755 (8, 40) |
+| A8 | VMC-like − V1 | paper, rolling, a > 0.0247 | +0.8 | 0.778 (51, 100) | 0.770 (20, 90) |
+| A9 | VMC-like − V1 | fresh, accelerating, pooled | -0.3 | 0.758 (75, 148) | 0.761 (79, 156) |
+| A10 | VMC-like − V1 | fresh, constant speed | none | no constant speed tuning cases | |
+fatal: unable to access 'https://github.com/AlaaHussein608/blind-time-grasping.git/': Could not resolve host: github.com
+parameters: {'w_vis': 62.739276022935975, 'vmc_gamma': 1.7481278151973658, 'zeta': 0.49692676337964764, 'd_s': 0.006022547162926984, 'dd_i': 0.2066946803247869}
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+paper seed 3: ok 30/37, first attempt 30
+paper seed 4: ok 29/37, first attempt 29
+paper seed 5: ok 28/37, first attempt 28
+paper seed 6: ok 26/37, first attempt 26
+paper seed 7: ok 29/37, first attempt 29
+fresh seed 3: ok 103/136, first attempt 103
+fresh seed 4: ok 110/136, first attempt 110
