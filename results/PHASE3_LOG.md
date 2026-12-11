@@ -62,3 +62,5 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
     ran with exactly the logged values (w 1, gamma 3, zeta 1, d_s 0.05, d_i − d_s 0.25).
   - `vmc_test.py` ran 2 runs. The first-contact columns are filled.
   - No errors or exceptions.
+- 2026-12-10 23:40 step 1: start tune_vis.py --family vmc --until 32 --hours 24 --search-only
+- 2026-12-11 11:24 step 1: end tune_vis.py --family vmc --until 32 --hours 24 --search-only (exit 0)
