@@ -80,3 +80,24 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
     - once with glfw and once with egl on device 1.
     - Under both, all 6 were identical to `results/tuning_vmc/runs.csv` in all 13 compared columns (every recorded
       column except `wall_s` and `error`).
+- 2026-12-11 20:05 **Night 3 runner** (`code/phase3_night3.sh`), in the preregistered order (§3, §5 A, §6):
+  1. the selection (`phase3_run.sh 3`);
+  2. a commit of `selection.csv`, `summary.txt`, `best_params.json` and this log, so the winner is committed before any
+     test run;
+  3. the pre-run numbers (`code/vmc_prerun.py`), committed alone;
+  4. the test (`phase3_run.sh 4`);
+  5. a commit of `results/vmc/vmc.csv`, `night3.out` and this log.
+  - Every commit is pushed, and its hash and the push's exit code are logged here.
+  - The chain stops at the first failed step or commit, so the test cannot start before both commits.
+  - `phase3_run.sh` now exits with its script's exit code (before, it always exited 0).
+  - **Pre-run term: a detail §5 A leaves open.**
+    - The frozen rule's p is computed for each triggered run from its blind time.
+    - It is averaged over each case's triggered runs, then over the cases, as one arm of `paper_numbers.contrast`.
+    - The frozen rule is fitted as in `paper_numbers.main`. Checked against `paper_numbers.txt`: model C p_max 1.000,
+      sigma 4.446 mm, delta_perp 16.295 mm; IMM growth e0 1.30 mm, v 0.45 mm/s, a 13.76 mm/s², s 1.13.
+  - Motion groups of the tuning cases, from `paper_numbers.groups`:
+    - acceleration: a = 5/7 μ_r g with each case's fixed μ_r; turntable v²/r;
+    - counts: 16 static, 57 rolling a > 0.0247, 7 rolling low, 24 turntable.
+  - Tested before the launch, outside `results/` and not used for anything:
+    - `vmc_prerun.py` on stand-in data (night 2's runs of one trial);
+    - the commit function, in a throwaway repository.
