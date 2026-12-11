@@ -127,3 +127,11 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
   - **Deviation: the chain went on after each failed push.** The runner entry above says that every commit is pushed
     and that the chain stops at the first failed step or commit. `commit()` in `phase3_night3.sh` stopped only on a
     failed commit. A failed push was logged, and the chain continued.
+- 2026-12-12 01:44 **Exploratory analyses (not preregistered), asked for after the Phase 3 report.** `phase3_explore()` in
+  `paper_numbers.py`; `paper_numbers.txt` lines 830-896, lines 1-829 unchanged. The data block of `phase3()` moved into
+  `p3_runs()`, and its output is unchanged.
+  1. First-attempt success given the measured error at the trigger, frozen model C, per set and method. The paper
+     baseline and V1 runs are in sample: they equal rule.csv's 'baseline IMM' and 'V1 IMM' runs, which model C was fitted
+     on.
+  2. e_p0, e_v0, blind time, e_trig and e_trig − e_p0 per method, accelerating balls, paired per case. TCP speed and ball
+     distance at the start of the blind phase are not logged in the test CSVs, so they are not reported.

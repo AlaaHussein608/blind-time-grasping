@@ -17,7 +17,8 @@ After these, the Phase 2 sections check the new runs against results/PREREGISTRA
 results/PHASE2_LOG.md) and end with a table of every primary check; they come last so that the lines above keep their
 numbers. The robustness section after them gives logistic GEE odds ratios next to the case bootstrap of the main
 comparisons, and Holm-adjusted p-values of the Phase 2 primary checks. The Phase 3 section comes last: the VMC-like
-baseline checked against results/PREREGISTRATION_phase3.md.
+baseline checked against results/PREREGISTRATION_phase3.md. Two exploratory analyses of the Phase 3 test runs, not
+preregistered, follow it.
 """
 import os
 import re
@@ -704,6 +705,25 @@ P3_GROUPS = {"accelerating, pooled": ("rolling", "turntable"), "turntable": ("tu
 P3_SHORT = {"accelerating, pooled": "accelerating", "rolling, a > 0.0247": "rolling a > 0.0247"}
 
 
+def p3_runs(src, par, g):
+    """The Phase 3 test runs per set and method, with the columns of runs() (growth g, delta 10 mm) and the group g of
+    each run: VMC-like (vmc/vmc.csv); baseline and V1 of final.csv (the test's 37 paper cases x seeds 3-7) and fresh.csv
+    (136 cases x seeds 3-4); the ungated cost (final.csv, method VMC-style) on the paper cases."""
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    V = rd("vmc/vmc.csv")
+    final = rd("final/final.csv")
+    F, Fr = grouped(final, rd("fresh/fresh.csv"))
+    P, Q = V[V.set == "paper"].copy(), V[V.set == "fresh"].copy()
+    P["a"] = [paper_accel(c, s) for c, s in zip(P.case, P.seed)]
+    Q["a"] = Q.a.where(~Q.case.str.contains(r"_s0\.0_"), 0.0)
+    Fv = final[(final.method == "VMC-style") & final.case.isin(P.case)].copy()
+    Fv["a"] = [paper_accel(c, s) for c, s in zip(Fv.case, Fv.seed)]
+    A = {"paper": {"VMC-like": P, "baseline": F[(F.method == "baseline") & F.case.isin(P.case)], "V1": F[(F.method == "V1") & F.case.isin(P.case)],
+                   "ungated": Fv},
+         "fresh": {"VMC-like": Q, "baseline": Fr[Fr.method == "baseline"], "V1": Fr[Fr.method == "V1"]}}
+    return {s: {m: runs(X.assign(g=groups(X)), g, 10.0, par) for m, X in d.items()} for s, d in A.items()}
+
+
 def phase3(src, par, gr):
     """The Phase 3 checks (results/PREREGISTRATION_phase3.md): the VMC-like baseline (vmc/vmc.csv) against the baseline and
     V1 runs of final.csv (the test's 37 paper cases x seeds 3-7) and fresh.csv (136 cases x seeds 3-4). Pre-run numbers
@@ -749,18 +769,7 @@ def phase3(src, par, gr):
     say("  parameter importance (optuna fANOVA over the 64 trials, tuning_vmc/summary.txt): " + ", ".join(f"{k} {float(v):.3f}" for k, v in imp))
 
     # ------------------------------------------------------------ the runs
-    V = rd("vmc/vmc.csv")
-    final = rd("final/final.csv")
-    F, Fr = grouped(final, rd("fresh/fresh.csv"))
-    P, Q = V[V.set == "paper"].copy(), V[V.set == "fresh"].copy()
-    P["a"] = [paper_accel(c, s) for c, s in zip(P.case, P.seed)]
-    Q["a"] = Q.a.where(~Q.case.str.contains(r"_s0\.0_"), 0.0)
-    Fv = final[(final.method == "VMC-style") & final.case.isin(P.case)].copy()
-    Fv["a"] = [paper_accel(c, s) for c, s in zip(Fv.case, Fv.seed)]
-    A = {"paper": {"VMC-like": P, "baseline": F[(F.method == "baseline") & F.case.isin(P.case)], "V1": F[(F.method == "V1") & F.case.isin(P.case)],
-                   "ungated": Fv},
-         "fresh": {"VMC-like": Q, "baseline": Fr[Fr.method == "baseline"], "V1": Fr[Fr.method == "V1"]}}
-    A = {s: {m: runs(X.assign(g=groups(X)), g, 10.0, par) for m, X in d.items()} for s, d in A.items()}
+    A = p3_runs(src, par, g)
     sub = lambda s, grp, ms: {m: A[s][m][A[s][m].g.isin(P3_GROUPS[grp])] for m in ms}
     short = lambda grp: P3_SHORT.get(grp, grp)
     per_arm = lambda Y: "per arm: triggered / runs, median blind [s], median e_trig [mm]: " + "; ".join(
@@ -908,6 +917,57 @@ def phase3(src, par, gr):
                                                                     for k in ("equivalent", "different", "inconclusive")))
     say("  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: " + ("; ".join(IK_REDO) or "none"))
     say("  'no IK goal' in the Phase 3 test: " + "; ".join(f"{s} {m} {int(Z.ik.sum())}/{len(Z)}" for s, d in A.items() for m, Z in d.items()))
+    return L
+
+
+# ---------------------------------------------------------------- Phase 3, exploratory (not preregistered)
+def phase3_explore(src, par, gr):
+    """Two exploratory analyses of the Phase 3 test runs, not preregistered (asked for after the Phase 3 report, 2026-12-12):
+    1. first-attempt success given the measured error at the trigger, frozen model C; 2. the estimate at the start of the
+    blind phase per method, accelerating balls, to see why VMC-like triggers with a smaller error than V1."""
+    A = p3_runs(src, par, gr["IMM"])
+    L = [head("Exploratory (not preregistered), Phase 3, 1: first attempt given the measured error at the trigger (conditional)")]
+    say = L.append
+    say(f"  Frozen model C (p_max {par['p_max']:.3f}, sigma {par['sigma']:.3f} mm, delta_perp {par['delta_perp']:.3f} mm), delta 10 mm, on each "
+        "method's triggered test runs (all motions).")
+    say("  Constant guess: the method's own observed first-attempt rate in that set. Brier difference: model C minus the constant guess,")
+    say("  95% CI from RM.case_boot (2000, seed 0). In sample: the paper baseline and V1 runs equal rule.csv's 'baseline IMM' and 'V1 IMM'")
+    say("  runs (185 of 185 each), which are in model C's fit data. Fresh baseline and V1: the runs of test 2 above, split by method.")
+    br = lambda Y: np.mean((Y.p - Y.ok1) ** 2) - np.mean((Y.ok1.mean() - Y.ok1) ** 2)
+    for s in ("paper", "fresh"):
+        for m in ("VMC-like", "V1", "baseline"):
+            T = A[s][m][A[s][m].t].copy()
+            T["e"] = 1e3 * T.e_trig
+            T["p"] = RM.p_success(T.e, 10.0, par, "C")
+            b = RM.case_boot(T[["case", "p", "ok1"]], br)
+            say(f"  {s}, {m} ({'in sample' if s == 'paper' and m != 'VMC-like' else 'out of sample'}): {len(T)} triggered runs, {T.case.nunique()} "
+                f"cases; Brier model C {np.mean((T.p - T.ok1) ** 2):.4f} vs constant guess {np.mean((T.ok1.mean() - T.ok1) ** 2):.4f}: difference "
+                f"{br(T):+.4f} [{np.percentile(b, 2.5):+.4f}, {np.percentile(b, 97.5):+.4f}]")
+            L += calib_lines(T, 10.0, {"C": par})
+
+    L.append(head("Exploratory (not preregistered), Phase 3, 2: the estimate at the start of the blind phase, accelerating balls"))
+    say("  Triggered runs of the accelerating groups (paper_numbers.groups, per run). e_p0, e_v0: position and velocity error of the")
+    say("  estimate at the start of the blind phase; e_trig - e_p0: the change of the error norm during it. Per method: median over the")
+    say("  runs, 95% CI from RM.case_boot (2000, seed 0). Paired: per case, the median over its runs per method, then the median over")
+    say("  the cases of VMC-like - V1, 95% CI from 20,000 bootstrap draws of the cases (seed 0). TCP speed and ball distance at the start")
+    say("  of the blind phase are not logged in vmc.csv, final.csv or fresh.csv, so they are not reported (they would need new runs).")
+    cols = {"e_p0 [mm]": lambda Y: 1e3 * Y.e_p0, "e_v0 [mm/s]": lambda Y: 1e3 * Y.e_v0, "blind time [s]": lambda Y: Y.blind,
+            "e_trig [mm]": lambda Y: 1e3 * Y.e_trig, "e_trig - e_p0 [mm]": lambda Y: 1e3 * (Y.e_trig - Y.e_p0)}
+    for s in ("paper", "fresh"):
+        Y = {m: A[s][m][A[s][m].t & A[s][m].g.isin(P3_GROUPS["accelerating, pooled"])] for m in ("VMC-like", "V1", "baseline")}
+        say(f"  {s}, accelerating, triggered runs (cases): " + ", ".join(f"{m} {len(Z)} ({Z.case.nunique()})" for m, Z in Y.items()))
+        say(f"    {'median [95% CI]':20s}" + "".join(f"{m:>24s}" for m in Y) + f"{'VMC-like - V1, paired':>34s}")
+        for name, f in cols.items():
+            cell = []
+            for Z in Y.values():
+                v = pd.DataFrame({"case": Z.case, "v": f(Z)})
+                b = RM.case_boot(v, lambda W: W.v.median())
+                cell.append(f"{v.v.median():.2f} [{np.percentile(b, 2.5):.2f}, {np.percentile(b, 97.5):.2f}]")
+            c = pd.concat({m: f(Y[m]).groupby(Y[m].case).median() for m in ("VMC-like", "V1")}, axis=1).dropna()
+            d = (c["VMC-like"] - c["V1"]).values
+            bd = np.median(d[np.random.default_rng(0).integers(0, len(d), (20000, len(d)))], axis=1)
+            cell.append(f"{np.median(d):+.2f} [{np.percentile(bd, 2.5):+.2f}, {np.percentile(bd, 97.5):+.2f}], {len(d)} cases")
+            say(f"    {name:20s}" + "".join(f"{x:>24s}" for x in cell[:3]) + f"{cell[3]:>34s}")
     return L
 
 
@@ -1184,7 +1244,8 @@ def main(src):
     say("  'about 1.1 s of view' for an online acceleration switch (outline:24, 92): no data or script")
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
-    return L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
+    return (L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
+            + phase3_explore(src, models["C"], gr))
 
 
 if __name__ == "__main__":

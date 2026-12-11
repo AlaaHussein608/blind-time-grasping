@@ -827,3 +827,70 @@ Phase 3: every check (A: met / not met on the conditional prediction, pre-run re
   A: 4 of 10 met; B: 2 of 2 met; pre-run number inside the CI in 2 of 8; C: equivalent 0, different 4, inconclusive 5
   'no IK goal': comparisons with two arms more than 2 apart, redone without those units: none
   'no IK goal' in the Phase 3 test: paper VMC-like 0/185; paper baseline 1/185; paper V1 1/185; paper ungated 0/185; fresh VMC-like 0/272; fresh baseline 0/272; fresh V1 0/272
+
+======================================================================================================================
+Exploratory (not preregistered), Phase 3, 1: first attempt given the measured error at the trigger (conditional)
+======================================================================================================================
+  Frozen model C (p_max 1.000, sigma 4.446 mm, delta_perp 16.295 mm), delta 10 mm, on each method's triggered test runs (all motions).
+  Constant guess: the method's own observed first-attempt rate in that set. Brier difference: model C minus the constant guess,
+  95% CI from RM.case_boot (2000, seed 0). In sample: the paper baseline and V1 runs equal rule.csv's 'baseline IMM' and 'V1 IMM'
+  runs (185 of 185 each), which are in model C's fit data. Fresh baseline and V1: the runs of test 2 above, split by method.
+  paper, VMC-like (out of sample): 156 triggered runs, 33 cases; Brier model C 0.0268 vs constant guess 0.0817: difference -0.0549 [-0.0932, -0.0176]
+    C                          Brier 0.0268  log-lik/run -0.1134  AUC 0.963  mean predicted 0.885 (observed 0.910)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                           84     34     16       5      8      2      1       6
+      observed                  0.99   1.00   1.00    1.00   0.50   0.00   0.00    0.00
+      C                         0.97   0.95   0.89    0.82   0.63   0.37   0.01    0.00
+  paper, V1 (in sample): 160 triggered runs, 33 cases; Brier model C 0.0747 vs constant guess 0.1709: difference -0.0962 [-0.1281, -0.0624]
+    C                          Brier 0.0747  log-lik/run -0.2560  AUC 0.919  mean predicted 0.801 (observed 0.781)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                           53     48     17      16      4      4      4      14
+      observed                  1.00   0.90   0.82    0.75   0.50   0.25   0.00    0.00
+      C                         0.97   0.95   0.90    0.80   0.59   0.20   0.00    0.00
+  paper, baseline (in sample): 162 triggered runs, 34 cases; Brier model C 0.0996 vs constant guess 0.2476: difference -0.1480 [-0.1825, -0.1003]
+    C                          Brier 0.0996  log-lik/run -0.3138  AUC 0.935  mean predicted 0.540 (observed 0.549)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                           24     25     15       5     32     18     22      21
+      observed                  1.00   0.88   0.93    0.60   0.59   0.39   0.00    0.00
+      C                         0.97   0.95   0.89    0.77   0.55   0.26   0.04    0.00
+  fresh, VMC-like (out of sample): 242 triggered runs, 124 cases; Brier model C 0.0645 vs constant guess 0.1055: difference -0.0410 [-0.0601, -0.0212]
+    C                          Brier 0.0645  log-lik/run -0.2236  AUC 0.893  mean predicted 0.891 (observed 0.880)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                          132     58     15      11     14      5      5       2
+      observed                  0.98   0.91   0.93    0.45   0.71   0.20   0.00    0.00
+      C                         0.97   0.95   0.89    0.78   0.61   0.29   0.06    0.00
+  fresh, V1 (out of sample): 246 triggered runs, 125 cases; Brier model C 0.1031 vs constant guess 0.1944: difference -0.0913 [-0.1196, -0.0630]
+    C                          Brier 0.1031  log-lik/run -0.3545  AUC 0.880  mean predicted 0.802 (observed 0.736)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                          111     56     20      12     11     10      5      21
+      observed                  0.94   0.86   0.75    0.67   0.36   0.20   0.00    0.00
+      C                         0.97   0.95   0.90    0.77   0.53   0.32   0.01    0.00
+  fresh, baseline (out of sample): 249 triggered runs, 126 cases; Brier model C 0.1002 vs constant guess 0.2471: difference -0.1469 [-0.1742, -0.1143]
+    C                          Brier 0.1002  log-lik/run -0.3077  AUC 0.940  mean predicted 0.571 (observed 0.554)
+    by error at the trigger [mm]:  0-2.5  2.5-5  5-7.5  7.5-10  10-15  15-20  20-30  30-inf
+      n                           29     47     34      22     30     19     22      46
+      observed                  1.00   0.96   0.85    0.59   0.50   0.37   0.00    0.00
+      C                         0.97   0.95   0.89    0.78   0.55   0.25   0.03    0.00
+
+======================================================================================================================
+Exploratory (not preregistered), Phase 3, 2: the estimate at the start of the blind phase, accelerating balls
+======================================================================================================================
+  Triggered runs of the accelerating groups (paper_numbers.groups, per run). e_p0, e_v0: position and velocity error of the
+  estimate at the start of the blind phase; e_trig - e_p0: the change of the error norm during it. Per method: median over the
+  runs, 95% CI from RM.case_boot (2000, seed 0). Paired: per case, the median over its runs per method, then the median over
+  the cases of VMC-like - V1, 95% CI from 20,000 bootstrap draws of the cases (seed 0). TCP speed and ball distance at the start
+  of the blind phase are not logged in vmc.csv, final.csv or fresh.csv, so they are not reported (they would need new runs).
+  paper, accelerating, triggered runs (cases): VMC-like 127 (28), V1 130 (28), baseline 132 (29)
+    median [95% CI]                     VMC-like                      V1                baseline             VMC-like - V1, paired
+    e_p0 [mm]                  0.92 [0.81, 1.08]       1.39 [1.14, 1.62]       1.50 [1.21, 1.79]    -0.40 [-0.55, -0.02], 28 cases
+    e_v0 [mm/s]                2.77 [2.43, 2.99]       4.62 [3.74, 5.16]       8.20 [6.44, 9.40]    -1.32 [-2.17, -0.51], 28 cases
+    blind time [s]             0.56 [0.47, 0.66]       0.59 [0.54, 0.63]       0.96 [0.89, 1.03]    -0.02 [-0.10, +0.05], 28 cases
+    e_trig [mm]                2.41 [1.85, 2.94]       4.22 [3.40, 4.95]    14.21 [10.59, 16.38]    -1.66 [-2.43, -0.33], 28 cases
+    e_trig - e_p0 [mm]         1.20 [0.76, 1.86]       2.41 [2.03, 3.32]     12.00 [9.73, 14.91]    -1.35 [-2.09, -0.29], 28 cases
+  fresh, accelerating, triggered runs (cases): VMC-like 154 (78), V1 156 (79), baseline 155 (79)
+    median [95% CI]                     VMC-like                      V1                baseline             VMC-like - V1, paired
+    e_p0 [mm]                  1.08 [0.97, 1.20]       1.14 [1.07, 1.31]       1.66 [1.47, 1.89]    -0.08 [-0.35, -0.01], 78 cases
+    e_v0 [mm/s]                2.66 [2.38, 3.19]       3.92 [3.15, 4.51]       7.08 [6.27, 8.22]    -1.15 [-1.96, -0.31], 78 cases
+    blind time [s]             0.59 [0.53, 0.63]       0.59 [0.52, 0.63]       0.97 [0.91, 1.03]    -0.02 [-0.09, +0.04], 78 cases
+    e_trig [mm]                2.46 [2.15, 2.98]       3.66 [2.71, 4.72]    13.91 [10.94, 17.29]    -1.15 [-2.04, -0.57], 78 cases
+    e_trig - e_p0 [mm]         1.42 [1.06, 1.81]       2.11 [1.55, 3.37]     11.94 [9.80, 15.67]    -0.82 [-1.60, -0.37], 78 cases
