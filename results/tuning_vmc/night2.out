@@ -1,0 +1,40 @@
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+trial  32 PRUNED   score   64.39  ok 66/104  t_grasp 2.43 s  wall 8.3 min  best 153.51  elapsed 0.14 h
+trial  33 PRUNED   score   71.07  ok 75/104  t_grasp 5.23 s  wall 12.3 min  best 153.51  elapsed 0.34 h
+trial  34 PRUNED   score   66.39  ok 68/104  t_grasp 2.37 s  wall 8.9 min  best 153.51  elapsed 0.49 h
+trial  35 PRUNED   score   57.81  ok 63/104  t_grasp 8.24 s  wall 19.3 min  best 153.51  elapsed 0.81 h
+trial  36 PRUNED   score   69.70  ok 72/104  t_grasp 3.20 s  wall 9.2 min  best 153.51  elapsed 0.97 h
+trial  37 COMPLETE score  149.85  ok 156/208  t_grasp 3.94 s  wall 19.7 min  best 153.51  elapsed 1.30 h
+trial  38 PRUNED   score   16.06  ok 18/104  t_grasp 10.80 s  wall 27.0 min  best 153.51  elapsed 1.75 h
+trial  39 COMPLETE score  149.18  ok 156/208  t_grasp 4.37 s  wall 21.9 min  best 153.51  elapsed 2.11 h
+trial  40 COMPLETE score  148.18  ok 154/208  t_grasp 3.78 s  wall 18.7 min  best 153.51  elapsed 2.42 h
+trial  41 PRUNED   score   72.58  ok 75/104  t_grasp 3.23 s  wall 9.5 min  best 153.51  elapsed 2.58 h
+trial  42 PRUNED   score   58.69  ok 60/104  t_grasp 2.19 s  wall 8.8 min  best 153.51  elapsed 2.73 h
+trial  43 COMPLETE score  145.72  ok 150/208  t_grasp 2.86 s  wall 17.0 min  best 153.51  elapsed 3.01 h
+trial  44 COMPLETE score  157.17  ok 163/208  t_grasp 3.58 s  wall 17.2 min  best 157.17  elapsed 3.30 h
+trial  45 PRUNED   score   68.08  ok 70/104  t_grasp 2.74 s  wall 9.7 min  best 157.17  elapsed 3.46 h
+trial  46 PRUNED   score    0.95  ok 1/104  t_grasp 4.56 s  wall 32.9 min  best 157.17  elapsed 4.01 h
+trial  47 PRUNED   score   73.03  ok 75/104  t_grasp 2.63 s  wall 7.9 min  best 157.17  elapsed 4.14 h
+trial  48 COMPLETE score  155.78  ok 161/208  t_grasp 3.24 s  wall 16.6 min  best 157.17  elapsed 4.42 h
+trial  49 PRUNED   score   61.54  ok 63/104  t_grasp 2.32 s  wall 8.8 min  best 157.17  elapsed 4.56 h
+trial  50 PRUNED   score   72.90  ok 76/104  t_grasp 4.08 s  wall 11.0 min  best 157.17  elapsed 4.75 h
+trial  51 COMPLETE score  145.09  ok 150/208  t_grasp 3.28 s  wall 19.1 min  best 157.17  elapsed 5.06 h
+trial  52 PRUNED   score   68.84  ok 71/104  t_grasp 3.04 s  wall 9.6 min  best 157.17  elapsed 5.23 h
+trial  53 PRUNED   score   73.65  ok 77/104  t_grasp 4.36 s  wall 10.4 min  best 157.17  elapsed 5.40 h
+trial  54 PRUNED   score   72.64  ok 75/104  t_grasp 3.15 s  wall 8.0 min  best 157.17  elapsed 5.53 h
+trial  55 COMPLETE score  154.58  ok 159/208  t_grasp 2.78 s  wall 15.1 min  best 157.17  elapsed 5.78 h
+trial  56 COMPLETE score  146.06  ok 154/208  t_grasp 5.15 s  wall 24.5 min  best 157.17  elapsed 6.19 h
+trial  57 PRUNED   score   60.14  ok 64/104  t_grasp 6.04 s  wall 16.1 min  best 157.17  elapsed 6.46 h
+trial  58 PRUNED   score   73.39  ok 76/104  t_grasp 3.43 s  wall 8.2 min  best 157.17  elapsed 6.60 h
+trial  59 COMPLETE score  151.10  ok 157/208  t_grasp 3.76 s  wall 17.3 min  best 157.17  elapsed 6.88 h
+trial  60 PRUNED   score   70.73  ok 73/104  t_grasp 3.11 s  wall 8.2 min  best 157.17  elapsed 7.02 h
+trial  61 PRUNED   score   71.11  ok 73/104  t_grasp 2.59 s  wall 8.7 min  best 157.17  elapsed 7.17 h
+trial  62 PRUNED   score   69.00  ok 72/104  t_grasp 4.16 s  wall 9.6 min  best 157.17  elapsed 7.33 h
+trial  63 COMPLETE score  150.68  ok 156/208  t_grasp 3.41 s  wall 16.8 min  best 157.17  elapsed 7.61 h

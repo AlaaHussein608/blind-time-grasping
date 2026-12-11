@@ -64,3 +64,19 @@ newest last. The night runner (`code/phase3_run.sh`) appends its own lines to th
   - No errors or exceptions.
 - 2026-12-10 23:40 step 1: start tune_vis.py --family vmc --until 32 --hours 24 --search-only
 - 2026-12-11 11:24 step 1: end tune_vis.py --family vmc --until 32 --hours 24 --search-only (exit 0)
+- 2026-12-11 12:11 step 2: start tune_vis.py --family vmc --until 64 --hours 24 --search-only
+- 2026-12-11 19:47 step 2: end tune_vis.py --family vmc --until 64 --hours 24 --search-only (exit 0)
+- 2026-12-11 20:01 **Rendering backend.** All of Phase 3 runs with `MUJOCO_GL=glfw`, inherited from `~/.bashrc` (line 122).
+  Phases 1-2 ran with `MUJOCO_GL=egl MUJOCO_EGL_DEVICE_ID=1`.
+  - This covers the identity check, the smoke tests, tuning nights 1-2, and the selection and the test, which are
+    started the same way.
+  - The launch commands set no rendering variable. `tune_vis.py` sets egl only when `MUJOCO_GL` is unset
+    (`os.environ.setdefault`).
+  - Night 2's processes were checked directly: `/proc/<pid>/environ` shows `MUJOCO_GL=glfw` and `DISPLAY=:1`. The earlier
+    steps were launched the same way, from the same profile.
+  - Check, 2026-12-11 before night 2. Six night-1 runs (trial 0, seed 0) were rerun with the tuner's own worker code
+    (`init_worker`, `run_one`):
+    - 3 static balls and 3 moving balls (2 rolling, 1 turntable);
+    - once with glfw and once with egl on device 1.
+    - Under both, all 6 were identical to `results/tuning_vmc/runs.csv` in all 13 compared columns (every recorded
+      column except `wall_s` and `error`).
