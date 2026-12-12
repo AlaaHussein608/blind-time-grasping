@@ -20,7 +20,7 @@ results/            the result data of every experiment in the paper (CSV per ru
                     paper_numbers.txt: every number of the paper, recomputed from these data;
                     PREREGISTRATION_phase2.md, PREREGISTRATION_phase3.md (+ _prerun.md): the plans of Phases 2 and 3;
                     PHASE2_LOG.md, PHASE3_LOG.md: plan changes, progress and deviations
-figures/            the paper figures (PNG, 300 dpi, and PDF)
+figures/            the figures (PNG, 300 dpi, and PDF): paper_fig1-8 for the IEEE Access paper, the others for the first draft
 ```
 
 ### code/
@@ -167,11 +167,18 @@ Numbers and figures from the data in `results/` (no simulation):
 cd code
 python3 paper_numbers.py ../results                                              # every number -> results/paper_numbers.txt (~5 min)
 python3 rule.py --summary ../results/rule                                        # rewrite a summary.txt from its CSV (every experiment script)
+python3 paper_figs.py ../results ../figures paper                                # IEEE Access paper: figures/paper_fig1-8 (~1 min)
+# first draft (figure numbers of the outline):
 python3 paper_figs.py ../results ../figures                                      # Figs. 1, 4, 5, 6
 python3 rule_fig.py ../results/rule/rule.csv ../figures/blind_rule                # Fig. 2 (limits as in paper_numbers.txt)
 python3 sweep_fig.py ../results/sweep/sweep.csv ../results/rule/rule.csv ../figures/blind_sweep   # Fig. 3
 python3 blind_fig.py ../results/tuning_test/test.csv ../figures/blind_time        # Fig. 7
 ```
+
+The paper figures are 3.5 or 7.16 in wide with all text at 8.5 pt, so the text stays at 8 pt or more when LaTeX scales
+them to the template's column (85.29 mm) or text width (177.53 mm). They plot only the result CSVs and numbers of
+`paper_numbers.py`; `python3 paper_figs.py --help` lists the data of each one. `paper_fig1` renders one simulated run
+(MuJoCo; `figures/paper_fig1` was rendered with `MUJOCO_GL=glfw`, the default is EGL) and plots no number.
 
 ## Phases 2 and 3: preregistered follow-up experiments
 
