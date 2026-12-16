@@ -11,7 +11,7 @@ First draft:
 IEEE Access: 3.5 or 7.16 in wide, all text 8.5 pt (still >= 8 pt when scaled to the template's 85.29 mm column), Okabe-Ito
 colours, no titles. The numbers are computed with the functions of paper_numbers.py or read from results/paper_numbers.txt:
   paper_fig1    the scene and the overhead camera frame at the grasp trigger: one simulated run (MuJoCo), no numbers
-  paper_fig2    the three line-of-sight costs: a sketch and their weight vs the TCP height (fast_mppi.py, tuning_vmc/)
+  paper_fig2    the three line-of-sight costs: a sketch and their weight vs the distance to the ball (fast_mppi.py, tuning_vmc/)
   paper_fig3    clean grasps per motion: baseline, V1, VMC-like (paper set: it ran on the rolling and turntable cases only),
                 ungated, never-blind, oracle; Wilson 95% CIs (final.csv, vmc.csv)
   paper_fig4    blind_rule of rule_fig.py with the success model C in panel b (rule.csv; model C fitted as in paper_numbers.py)
@@ -31,6 +31,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.patches import Patch, Circle, Rectangle, Polygon
 import paper_numbers as PN                               # the rows, as in results/paper_numbers.txt
 import rule_model as RM
@@ -183,7 +184,11 @@ def ci_bar(ax, x, e, lo, hi, color, **kw):
 
 def paper_fig1(src, out):
     """One run without a result CSV: the baseline (DBPF-style) with the IMM filter, ball at 0.05 m/s from x = -0.15 m
-    (run_grasp.py --speed 0.05 --kf imm --seed 3), rendered at the grasp trigger, the end of the blind phase."""
+    (run_grasp.py --speed 0.05 --kf imm --seed 3), rendered at the grasp trigger, the end of the blind phase. (a) the scene
+    without floor reflections; the line of sight to the overhead camera is dotted below the first surface the camera meets
+    on it (inside the hand and wrist) and leaves through the top edge (the camera, 3 m up, does not fit at a readable
+    scale). (b) the camera frame at its 480 x 480 px and an 8x zoom by pixel repetition; every image is embedded at 300 ppi
+    without resampling."""
     import os
     os.environ.setdefault("MUJOCO_GL", "egl")                     # as tune_vis.py; the authors' shell may set glfw
     import mujoco
@@ -201,41 +206,98 @@ def paper_fig1(src, out):
             break
     t, ball = gc.log["t"][-1], sim.d.qpos[sim.ball_q:sim.ball_q + 3].copy()
     print(f"paper_fig1: trigger at t = {t:.2f} s, last accepted frame {seen:.2f} s (blind {t - seen:.2f} s), ball {np.round(ball, 3)}")
-    sim.m.vis.global_.offwidth, sim.m.vis.global_.offheight = 1200, 900
-    r = mujoco.Renderer(sim.m, 900, 1200)
+    DPI, (FW, FH) = 300, (7.16, 2.5)                              # layout in whole pixels at 300 dpi: images are not resampled
+    (Wa, Ha), Z, K = (1056, 672), 8, 60                           # (a) render size; (b) inset: K x K camera pixels, Z x each
+    sim.m.vis.global_.offwidth, sim.m.vis.global_.offheight = Wa, Ha
+    r = mujoco.Renderer(sim.m, Ha, Wa)
     view = mujoco.MjvCamera()
-    view.lookat[:], view.distance, view.azimuth, view.elevation = ball + [0.12, -0.1, 0.12], 1.05, 145, -22
+    view.lookat[:], view.distance, view.azimuth, view.elevation = ball + [0.1, -0.08, 0.2], 1.0, 145, -20
     r.update_scene(sim.d, camera=view)
-    g = r.scene.geoms[r.scene.ngeom]                              # line of sight: overhead camera -> top of the ball
-    mujoco.mjv_initGeom(g, mujoco.mjtGeom.mjGEOM_CAPSULE, np.zeros(3), np.zeros(3), np.zeros(9), np.array([0.9, 0.62, 0, 1], np.float32))
-    mujoco.mjv_connector(g, mujoco.mjtGeom.mjGEOM_CAPSULE, 0.003, sim.d.cam_xpos[sim.m.camera("overhead").id], ball + [0, 0, RG.C.R_BALL])
-    r.scene.ngeom += 1
+    r.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = 0         # no mirror image of the arm in the floor
     scene = r.render()
+    r.enable_depth_rendering()
+    depth = r.render()
+    cam = mujoco.mjv_averageCamera(r.scene.camera[0], r.scene.camera[1])
     r.close()
+    # line of sight, top of the ball -> overhead camera: dotted below the first surface the camera meets on it (inside the arm),
+    # solid above it where it is in front of the rendered depth
+    p0, p1 = ball + [0, 0, RG.C.R_BALL], sim.d.cam_xpos[sim.m.camera("overhead").id].copy()
+    hit = np.zeros(1, np.int32)
+    dist = mujoco.mj_ray(sim.m, sim.d, p1, (p0 - p1) / np.linalg.norm(p0 - p1), np.array([1, 1, 1, 0, 0, 0], np.uint8), 1, -1, hit)
+    zb = p1[2] + dist * (p0 - p1)[2] / np.linalg.norm(p0 - p1)       # height of the first surface (geom groups 0-2, as rendered)
+    print(f"paper_fig1: the camera's line of sight to the top of the ball first meets {sim.m.body(sim.m.geom_bodyid[hit[0]]).name} "
+          f"at z = {zb:.3f} m")
+    pos, fw, up = (np.array(x, float) for x in (cam.pos, cam.forward, cam.up))
+    P = np.linspace(p0, p1, 6001)
+    d = P - pos
+    z, ty = d @ fw, cam.frustum_top / cam.frustum_near
+    col, row = Wa / 2 * (1 + d @ np.cross(fw, up) / z / (ty * Wa / Ha)), Ha / 2 * (1 - d @ up / z / ty)
+    inside = (row >= 0) & (row < Ha) & (col >= 0) & (col < Wa)
+    vis = inside.copy()
+    vis[inside] = z[inside] <= depth[row[inside].astype(int), col[inside].astype(int)] + 0.004
+    vis &= P[:, 2] > zb
+    blocked = inside & (P[:, 2] <= zb)
     r = mujoco.Renderer(sim.m, VI.ROWS, VI.W)                     # the overhead camera, at its resolution
     r.update_scene(sim.d, camera="overhead")
     frame = r.render()
     r.close()
     u, v = VI.project(ball[:2])
-    k = 70
-    fig, (a, b) = plt.subplots(1, 2, figsize=(7.16, 2.75), layout="constrained", gridspec_kw=dict(width_ratios=[4 / 3, 1]))
-    a.imshow(scene)
-    b.imshow(frame[int(v) - k:int(v) + k, int(u) - k:int(u) + k], interpolation="nearest", extent=(-k, k, k, -k))
-    c = (u - int(u), v - int(v))
-    b.add_patch(Circle(c, VI.F * RG.C.R_BALL / (VI.CAM_H - RG.C.R_BALL), fill=False, ec=C["CV"], lw=1.2, ls="--"))
-    b.annotate("ball, hidden\nby the hand", c, (-62, -50), va="top", arrowprops=dict(arrowstyle="->", lw=0.8, color=INK, shrinkB=8),
-               bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none", alpha=0.9))
-    for ax, s in ((a, "(a)"), (b, "(b)")):
-        ax.axis("off")
-        tag(ax, s)
+    print(f"paper_fig1: red pixels in the camera frame at the trigger {int(VI.red_mask(frame).sum())}, expected for the ball "
+          f"{VI.expected_area(u, v):.0f}")
+    fig = plt.figure(figsize=(FW, FH))
+    box = lambda x, y, w, h: fig.add_axes([x / (FW * DPI), y / (FH * DPI), w / (FW * DPI), h / (FH * DPI)])
+    a = box(6, 15, Wa, Ha)
+    a.imshow(scene, interpolation="none")
+    for on, ls in ((blocked, (0, (1.2, 1.6))), (vis, "-")):
+        runs = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0]))
+        for i, j in zip(runs[::2], runs[1::2]):
+            a.plot(col[i:j], row[i:j], color=C["V1"], lw=1.6, ls=ls, solid_capstyle="butt", dash_capstyle="round")
+    bb = dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.9)
+    k = np.flatnonzero(vis)
+    k = k[np.argmin(np.abs(row[k] - 0.2 * Ha))]
+    a.text(col[k] + 14, row[k], "line of sight to the\noverhead camera (3 m up)", va="center", bbox=bb)
+    k = np.flatnonzero(blocked)
+    k = k[np.argmin(np.abs(row[k] - 0.6 * Ha))]
+    a.text(col[k] + 90, row[k], "dotted: inside the\nhand and wrist", va="center", bbox=bb)
+    a.set(xlim=(0, Wa), ylim=(Ha, 0))
+    n = VI.W                                                      # (b) the full frame, top-aligned with (a); the inset to its right
+    x0, y0 = 1140, 15 + Ha - n
+    f, g = box(x0, y0, n, n), box(x0 + n + 36, y0, K * Z, K * Z)
+    f.imshow(frame, interpolation="none")
+    u0, v0 = int(round(u)) - K // 2, int(round(v)) - K // 2 + 2
+    g.imshow(np.repeat(np.repeat(frame[v0:v0 + K, u0:u0 + K], Z, 0), Z, 1), interpolation="none")   # nearest neighbour, x Z
+    zoom = lambda x, y: ((x - u0) * Z + (Z - 1) / 2, (y - v0) * Z + (Z - 1) / 2)   # frame pixel -> inset pixel
+    f.add_patch(Rectangle((u0 - 0.5, v0 - 0.5), K, K, fill=False, ec=INK, lw=0.8))
+    for yy in (v0 - 0.5, v0 + K - 0.5):
+        f.annotate("", zoom(u0 - 0.5, yy), (u0 + K - 0.5, yy), xycoords=g.transData, textcoords=f.transData,
+                   arrowprops=dict(arrowstyle="-", lw=0.5, color=INK, shrinkA=0, shrinkB=0))
+    c, rb = zoom(u, v), Z * VI.F * RG.C.R_BALL / (VI.CAM_H - RG.C.R_BALL)
+    g.add_patch(Circle(c, rb, fill=False, ec=C["CV"], lw=1.2, ls=(0, (3, 2))))
+    g.annotate("true ball position:\nhidden, frame rejected\n(< 85% visible)", (c[0] + 0.7 * rb, c[1] + 0.7 * rb), (K * Z - 8, K * Z - 8),
+               ha="right", va="bottom", bbox=bb, arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=0, shrinkB=0))
+    xw = sim.d.xpos[sim.m.body("link7").id]                       # joint-7 axis; the top of the wrist is at z = zb
+    g.annotate("wrist", zoom(*VI.project(xw[:2] * (VI.CAM_H - RG.C.R_BALL) / (VI.CAM_H - zb))), (10, 10), va="top", bbox=bb,
+               arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=0, shrinkB=4))
+    f.text(n / 2, n + 8, f"full frame, {VI.W} × {VI.ROWS} px", ha="center", va="top")
+    g.text(K * Z / 2, K * Z + 8, f"zoom × {Z}, pixels repeated", ha="center", va="top")
+    for ax in (a, f, g):
+        ax.set_xticks([])
+        ax.set_yticks([])
+    for s in a.spines.values():
+        s.set_visible(False)
+    for s in (*f.spines.values(), *g.spines.values()):
+        s.set(visible=True, lw=0.8, color=INK)
+    for x, s in ((6, "(a)"), (x0, "(b)")):
+        fig.text(x / (FW * DPI), (15 + Ha + 10) / (FH * DPI), s, va="bottom")
     save(fig, out, "paper_fig1")
 
 
 def paper_fig2(src, out):
     """(a) sketch, side view: the line of sight from the overhead camera to the top of the ball, the margin around it and
-    collision spheres of the hand; (b) weight of each term vs the TCP height above the ball in a vertical approach: ungated
-    (final.py: gate 1 at every height), V1 (gate from 0 at h_in 0.06 m to 1 at h_out 0.12 m, fast_mppi.py), VMC-like
-    (w (d / 0.1 m)^gamma, eq. 17 of VMC, gamma of tuning_vmc/best_params.json; d = h in a vertical approach)."""
+    collision spheres of the hand; (b) weight of each term vs the distance to the ball ||e||, which is the TCP height h on
+    a vertical approach: ungated (final.py: gate 1 at every height), V1 (gate from 0 at h_in 0.06 m to 1 at h_out 0.12 m,
+    fast_mppi.py), VMC-like (weight on the squared damper slack w (||e|| / 0.1 m)^gamma, eq. 17 of VMC, gamma of
+    tuning_vmc/best_params.json). Each curve is relative to its own weight constant: shapes only."""
     import json
     gam = json.load(open(f"{src}/tuning_vmc/best_params.json"))["params"]["vmc_gamma"]
     fig, (a, b) = plt.subplots(2, 1, figsize=(3.5, 4.6), layout="constrained", gridspec_kw=dict(height_ratios=[1.1, 1]))
@@ -272,8 +334,9 @@ def paper_fig2(src, out):
     b.plot(h, (h / 0.1) ** gam, color=C["VMC-like"], lw=1.5)
     b.text(0.3, 1.05, "ungated: hinge in $d$, weight 1", color=C["ungated"], ha="right", va="bottom")
     b.text(0.1, 0.45, "V1: hinge in $d$ × height gate", color=C["V1"], va="center")
-    b.text(0.178, 2.15, f"VMC-like:\ndamper slack² ×\n$(h$ / 0.1 m$)^{{{gam:.2f}}}$", color=C["VMC-like"], va="center")
-    b.set(xlim=(0, 0.3), ylim=(0, 2.6), xlabel="TCP height above the ball $h$ [m]", ylabel="weight of the term (relative)")
+    b.text(0.18, 1.95, f"VMC-like: weight on\ndamper slack² ∝\n($\\|e\\|$ / 0.1 m)$^{{{gam:.2f}}}$", color=C["VMC-like"], va="center")
+    b.set(xlim=(0, 0.3), ylim=(0, 2.6), xlabel="distance to the ball $\\|e\\|$ [m]\n(= TCP height on a vertical approach)",
+          ylabel="weight of the term (relative)")
     grid(b)
     tag(a, "(a)")
     tag(b, "(b)")
@@ -281,45 +344,38 @@ def paper_fig2(src, out):
 
 
 def paper_fig3(src, out):
-    F, V = pd.read_csv(f"{src}/final/final.csv"), pd.read_csv(f"{src}/vmc/vmc.csv")
-    arms = {"baseline": F[F.method == "baseline"], "V1": F[F.method == "V1"], "VMC-like": V[V.set == "paper"],
-            "ungated": F[F.method == "VMC-style"], "never-blind": F[F.method == "never-blind"], "oracle": F[F.method == "oracle"]}
+    R = PN.fig3_rates(src)                                        # (motion, arm): ok, runs, Wilson 95% CI, as paper_numbers.txt
+    B = pd.read_csv(f"{src}/final/final.csv").query("method == 'baseline'")
     fig, ax = plt.subplots(figsize=(7.16, 2.6), layout="constrained")
     w = 0.135
     for i, (name, pat) in enumerate(PN.MOTIONS):
-        for j, (m, X) in enumerate(arms.items()):
-            g, x = X[X.case.str.match(pat)], i + (j - 2.5) * w
-            if g.empty:
+        for j, (m, _) in enumerate(PN.FIG3_ARMS):
+            x = i + (j - 2.5) * w
+            if (name, m) not in R:
                 ax.text(x, 2, "not run", rotation=90, ha="center", va="bottom", color=INK2)
                 continue
-            k, n = int(g.ok.sum()), len(g)
-            lo, hi = wilson(k, n)
+            k, n, lo, hi = R[name, m]
             ax.bar(x, 100 * k / n, w * 0.88, color=C[m], edgecolor=INK, lw=0.4)
             ax.plot([x, x], [100 * lo, 100 * hi], color=INK, lw=0.8)
             if k == 0:
                 ax.text(x, 100 * hi + 1.5, "0", ha="center", va="bottom")
-    B = arms["baseline"]
     ax.set_xticks(range(4), [f"{name}\n{B[B.case.str.match(p)].case.nunique()} cases, {B.case.str.match(p).sum()} runs" for name, p in PN.MOTIONS])
     ax.set(xlim=(-0.5, 3.5), ylim=(0, 105), yticks=range(0, 101, 20), ylabel="clean grasps [%]")
-    ax.legend(handles=[Patch(fc=C[m], ec=INK, lw=0.4, label=m) for m in arms], ncol=6, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    ax.legend(handles=[Patch(fc=C[m], ec=INK, lw=0.4, label=m) for m, _ in PN.FIG3_ARMS], ncol=6, loc="lower center",
+              bbox_to_anchor=(0.5, 1.0))
     grid(ax)
     save(fig, out, "paper_fig3")
 
 
 def paper_fig4(src, out):
     D = pd.read_csv(f"{src}/rule/rule.csv")
-    G = D[(D.config != "oracle") & D.blind.notna() & D.e_trig.notna()].copy()
-    G["kf"], G["ok1"] = G.config.str.split().str[1], RM.first_attempt(G)
+    A, Bn = PN.fig4_bins(src)                                     # the bins as printed in paper_numbers.txt
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.16, 2.8), layout="constrained")
     T = np.linspace(0.2, 1.5, 131)
-    for kf, lab, xy in (("CV", "constant-velocity KF", (0.95, 27)), ("IMM", "IMM (CV + CTRA)", (1.05, 4))):
-        g = G[G.kf == kf]
-        cut = pd.cut(g.blind, PN.FIG2_BINS)
-        q = g.groupby(cut, observed=True).e_trig.quantile([.25, .5, .75]).unstack() * 1e3
-        x = g.groupby(cut, observed=True).blind.median()
-        a.fill_between(x, q[0.25], q[0.75], color=C[kf], alpha=0.2, lw=0)
-        a.plot(x, q[0.5], color=C[kf], lw=1.5, marker="o", ms=4, mec="white", mew=0.8)
-        a.text(*xy, lab)
+    for kf, xy in (("CV", (0.95, 27)), ("IMM", (1.05, 4))):
+        a.fill_between(A[kf].t, A[kf].q25, A[kf].q75, color=C[kf], alpha=0.2, lw=0)
+        a.plot(A[kf].t, A[kf].q50, color=C[kf], lw=1.5, marker="o", ms=4, mec="white", mew=0.8)
+        a.text(*xy, kf, color=C[kf])
         r = D[D.config.str.endswith(kf)]                                  # the runs of rule_model.limit (as rule/summary.txt)
         a.plot(T, RM.median_curve(RM.growth(r), T), color=C[kf], lw=1, ls="--")
         t, lo, hi = RM.limit(r, 10.0)
@@ -328,9 +384,7 @@ def paper_fig4(src, out):
     a.axhline(10, color=INK2, ls=":", lw=0.8)
     a.text(0.105, 10.7, r"$\delta$ = 10 mm", color=INK2, va="bottom")
     a.set(xlim=(0.1, 1.5), ylim=(0, 40), xlabel="blind time before the grasp $T_b$ [s] (bin median)", ylabel="estimate error at the trigger [mm]")
-    s = G.groupby(pd.cut(G.e_trig * 1e3, PN.E_BINS), observed=True)
-    b.plot(s.e_trig.median() * 1e3, 100 * s.ok1.mean(), color=INK, lw=1.5, marker="o", ms=4, mec="white", mew=0.8,
-           label="observed, per error bin")
+    b.plot(Bn.e, 100 * Bn.ok1, color=INK, lw=1.5, marker="o", ms=4, mec="white", mew=0.8, label="observed, per error bin")
     E = np.geomspace(1, 120, 241)
     b.plot(E, 100 * RM.p_success(E, 10.0, fits(src)[0]), color=C["model"], lw=1.5, label=r"model C, $\delta$ = 10 mm")
     b.axvline(10, color=INK2, ls=":", lw=0.8)
@@ -347,8 +401,7 @@ def paper_fig4(src, out):
 def paper_fig5(src, out):
     par, gr, gs = fits(src)
     rd = lambda f: pd.read_csv(f"{src}/{f}")
-    DM, S, V = rd("delta_matched/delta_matched.csv"), rd("sweep/sweep.csv"), rd("vmc/vmc.csv")
-    S = S[S.h.isin(DM.h.unique()) & S.seed.isin(DM.seed.unique())]          # the 80 mm sweep at the heights and seeds of Exp. 1
+    DM, S, V = rd("delta_matched/delta_matched.csv"), PN.sweep_at_exp1(src), rd("vmc/vmc.csv")   # S: 80 mm, Exp. 1 heights/seeds
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.16, 3.1), layout="constrained", width_ratios=[1, 1.1])
     D = np.array([5, 7.5, 10, 12.5])
     a.axvspan(9.3, 10.7, color=GRID, lw=0)
@@ -370,17 +423,21 @@ def paper_fig5(src, out):
     a.set(xticks=D, xticklabels=["5", "7.5", "10", "12.5"], xlim=(3.8, 13.9), ylim=(0, 100), xlabel=r"finger tolerance $\delta$ [mm]",
           ylabel="first-attempt success [%]")
     b.plot([0, 100], [0, 100], color=INK2, lw=0.8, ls=":")
-    sets = (("delta test,\n$\\delta$ = 5 mm", PN.prep(rd("delta/delta.csv")), 5.0, "o", INK, True),
+    sets = (("delta test (finger\nmodel unmatched),\n$\\delta$ = 5 mm", PN.prep(rd("delta/delta.csv")), 5.0, "o", INK, True),
             ("fresh cases,\n$\\delta$ = 10 mm", PN.prep(rd("fresh/fresh.csv")), 10.0, "s", C["baseline"], True),
             ("VMC-like, paper\n(exploratory)", PN.prep(V[(V.set == "paper") & V.blind.notna()]), 10.0, "^", C["VMC-like"], False),
             ("VMC-like, fresh\n(exploratory)", PN.prep(V[(V.set == "fresh") & V.blind.notna()]), 10.0, "D", C["VMC-like"], False))
+    AREA = 0.35                                                   # marker area [pt^2] per run in the bin
     for lab, X, d, mk, col, filled in sets:
         t = pd.DataFrame({"o": X.ok1.values, "p": RM.p_success(X.e, d, par)}).groupby(pd.cut(X.e.values, PN.E_BINS), observed=True)
         t = t.agg(n=("o", "size"), o=("o", "mean"), p=("p", "mean"))
-        b.scatter(100 * t.p, 100 * t.o, s=6 + 0.35 * t.n, marker=mk, fc=col if filled else "none", ec="white" if filled else col,
+        b.scatter(100 * t.p, 100 * t.o, s=AREA * t.n, marker=mk, fc=col if filled else "none", ec="white" if filled else col,
                   lw=0.5 if filled else 0.9, zorder=3)
-    b.legend(handles=[Line2D([], [], ls="none", marker=mk, ms=5, mfc=col if f else "none", mec=col, label=lab) for lab, _, _, mk, col, f in sets],
-             loc="center left", bbox_to_anchor=(1.02, 0.5), handletextpad=0.3, labelspacing=1)
+    sizes = tuple(Line2D([], [], ls="none", marker="o", ms=np.sqrt(AREA * k), mfc="none", mec=INK, mew=0.7) for k in (10, 100, 250))
+    b.legend(handles=[Line2D([], [], ls="none", marker=mk, ms=5, mfc=col if f else "none", mec=col, label=lab) for lab, _, _, mk, col, f in sets]
+             + [sizes], labels=[s[0] for s in sets] + ["marker area ∝\nruns per bin\n(10, 100, 250)"],
+             handler_map={tuple: HandlerTuple(ndivide=None, pad=0.1)}, loc="center left", bbox_to_anchor=(1.0, 0.5),
+             handletextpad=0.5, labelspacing=0.9, handlelength=3.2)
     b.set(xlim=(-3, 103), ylim=(-3, 103), aspect="equal", xlabel="predicted by model C [%]\n(mean in the error bin)",
           ylabel="observed first-attempt success [%]")
     for ax, s in ((a, "(a)"), (b, "(b)")):
@@ -432,14 +489,7 @@ def paper_fig6(src, out):
 
 
 def paper_fig7(src, out):
-    A = p3(src)
-    D = {"V1": {(r["set"], r["group"]): r for r in PN.effect_rows(src)}, "VMC-like": {}}
-    for s in ("paper", "fresh"):                                  # as effect_rows, VMC-like against the baseline of p3_runs
-        for name, gs, _ in PN.EFFECT_GROUPS:
-            d = PN.case_diff(pd.concat([A[s][m][A[s][m].g.isin(gs)] for m in ("baseline", "VMC-like")]), "method", "baseline", "VMC-like")
-            if len(d):
-                lo, hi = PN.boot_ci(d)
-                D["VMC-like"][s, name] = dict(mean=d.mean(), lo=lo, hi=hi, n=len(d))
+    D = {m: {(r["set"], r["group"]): r for r in rows} for m, rows in (("V1", PN.effect_rows(src)), ("VMC-like", PN.vmc_effect_rows(p3(src))))}
     rows = []
     for s in ("paper", "fresh"):
         rows += [(f"{s} cases", None)] + [(LABEL[name].replace("$^2$", "²").replace("$\\leq$", "≤"), (s, name)) for name, _, _ in PN.EFFECT_GROUPS

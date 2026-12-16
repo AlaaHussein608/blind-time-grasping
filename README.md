@@ -43,7 +43,7 @@ figures/            the figures (PNG, 300 dpi, and PDF): paper_fig1-8 for the IE
 | `final.py` | Final comparison over four ball motions, five methods |
 | `fresh.py` | Baseline vs V1 on 136 new random cases |
 | `paper_figs.py`, `blind_fig.py`, `rule_fig.py`, `sweep_fig.py` | Figure scripts |
-| `paper_numbers.py` | Every number in the paper from `results/` (tests, CIs, Wilcoxon with the treatment of ties, limits, timing; the Phase 2 and 3 checks, GEE and Holm) -> `results/paper_numbers.txt`; also the rows of Fig. 6 |
+| `paper_numbers.py` | Every number in the paper from `results/` (tests, CIs, Wilcoxon with the treatment of ties, limits, timing; the Phase 2 and 3 checks, GEE and Holm) -> `results/paper_numbers.txt`; also the rows of Fig. 6 and, in its last section, the values of the paper figures that no other section prints |
 | `timing.py` | Controller timing (MPPI solve, whole tick, target refresh, lift planning) and joint tracking on the README runs -> `timing/` |
 | `delta_matched.py` | Phase 2, Exp. 1 and 4b: the finger-tolerance test with the controller's finger model matched to the opening (70, 75, 85 mm); `--refresh`: target refreshed every tick |
 | `mechanism.py` | Phase 2, Exp. 2: 2 x 2 of the camera filter (F) and the motion model of the MPPI target (M) |
@@ -177,7 +177,9 @@ python3 blind_fig.py ../results/tuning_test/test.csv ../figures/blind_time      
 
 The paper figures are 3.5 or 7.16 in wide with all text at 8.5 pt, so the text stays at 8 pt or more when LaTeX scales
 them to the template's column (85.29 mm) or text width (177.53 mm). They plot only the result CSVs and numbers of
-`paper_numbers.py`; `python3 paper_figs.py --help` lists the data of each one. `paper_fig1` renders one simulated run
+`paper_numbers.py`; `python3 paper_figs.py --help` lists the data of each one. Every value they plot is printed in
+`results/paper_numbers.txt`: the values that no other section prints are in its last section, "Figure values".
+`paper_fig1` renders one simulated run
 (MuJoCo; `figures/paper_fig1` was rendered with `MUJOCO_GL=glfw`, the default is EGL) and plots no number.
 
 ## Phases 2 and 3: preregistered follow-up experiments
@@ -213,8 +215,8 @@ selection, the pre-run numbers and the test, each followed by a commit and a pus
 | Phase 3: test, 37 paper + 136 fresh cases | `python3 vmc_test.py` | `vmc/` | 29 min |
 
 `paper_numbers.py` analyses both phases: the Phase 2 checks, the robustness analyses (logistic GEE, Holm), the Phase 3
-checks, and the exploratory Phase 3 analyses, which are marked as not preregistered. No figure uses Phase 2 or 3 data
-yet.
+checks, and the exploratory Phase 3 analyses, which are marked as not preregistered. The paper figures 5-8 plot
+Phase 2 and 3 data; the first-draft figures do not.
 
 ## Reproducibility notes
 

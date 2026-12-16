@@ -18,7 +18,8 @@ results/PHASE2_LOG.md) and end with a table of every primary check; they come la
 numbers. The robustness section after them gives logistic GEE odds ratios next to the case bootstrap of the main
 comparisons, and Holm-adjusted p-values of the Phase 2 primary checks. The Phase 3 section comes last: the VMC-like
 baseline checked against results/PREREGISTRATION_phase3.md. Two exploratory analyses of the Phase 3 test runs, not
-preregistered, follow it.
+preregistered, follow it. Then an addendum (fresh-set rates) and the values plotted in the paper figures that no earlier
+section prints; paper_figs.py plots them from the same functions (fig3_rates, fig4_bins, sweep_at_exp1, vmc_effect_rows).
 """
 import os
 import re
@@ -983,6 +984,116 @@ def addendum(src):
     return L
 
 
+# ---------------------------------------------------------------- values plotted in the paper figures (paper_figs.py)
+FIG3_ARMS = (("baseline", "baseline"), ("V1", "V1"), ("VMC-like", None), ("ungated", "VMC-style"), ("never-blind", "never-blind"),
+             ("oracle", "oracle"))
+
+
+def fig3_rates(src):
+    """Fig. 3: clean grasps per motion and arm, all runs, with the Wilson 95% CI: final.csv per method; VMC-like is the paper
+    set of vmc.csv (rolling-friction and turntable cases only). {(motion, arm): (ok, runs, lo, hi)}."""
+    final, vmc = pd.read_csv(f"{src}/final/final.csv"), pd.read_csv(f"{src}/vmc/vmc.csv")
+    out = {}
+    for name, pat in MOTIONS:
+        for arm, m in FIG3_ARMS:
+            X = vmc[vmc.set == "paper"] if m is None else final[final.method == m]
+            g = X[X.case.str.match(pat)]
+            if len(g):
+                out[name, arm] = (int(g.ok.sum()), len(g)) + wilson(int(g.ok.sum()), len(g))
+    return out
+
+
+def fig4_bins(src):
+    """Fig. 4, the runs of Fig. 2b above (rule.csv, 4 camera configurations, runs with a trigger): (a) per filter and
+    blind-time bin of FIG2_BINS: runs, median blind time [s], quartiles of e_trig [mm]; (b) per error bin of E_BINS, both
+    filters: runs, median e_trig [mm] (the x position) and first-attempt rate."""
+    rule = pd.read_csv(f"{src}/rule/rule.csv")
+    R = prep(rule[rule.config != "oracle"])
+    a = {}
+    for kf in ("CV", "IMM"):
+        s = R[R.kf == kf].groupby(pd.cut(R[R.kf == kf].blind, FIG2_BINS), observed=True)
+        q = s.e.quantile([.25, .5, .75]).unstack()
+        a[kf] = pd.DataFrame({"n": s.size(), "t": s.blind.median(), "q25": q[0.25], "q50": q[0.5], "q75": q[0.75]})
+    s = R.groupby(pd.cut(R.e, E_BINS), observed=True)
+    return a, pd.DataFrame({"n": s.size(), "e": s.e.median(), "ok1": s.ok1.mean()})
+
+
+def sweep_at_exp1(src):
+    """Fig. 5a at delta 10 mm: the 80 mm sweep (sweep.csv) at the heights and seeds of Phase 2 Exp. 1 (delta_matched.csv),
+    the design of each Exp. 1 opening."""
+    DM, S = pd.read_csv(f"{src}/delta_matched/delta_matched.csv"), pd.read_csv(f"{src}/sweep/sweep.csv")
+    return S[S.h.isin(DM.h.unique()) & S.seed.isin(DM.seed.unique())]
+
+
+def vmc_effect_rows(A):
+    """Fig. 7: VMC-like - baseline in clean grasps (ok, all runs) per EFFECT_GROUPS row, paper then fresh cases, as
+    effect_rows for V1; A: p3_runs (the baseline runs of each set next to VMC-like)."""
+    rows = []
+    for s in ("paper", "fresh"):
+        for name, grp, kind in EFFECT_GROUPS:
+            X = {m: A[s][m][A[s][m].g.isin(grp)] for m in ("baseline", "VMC-like")}
+            d = case_diff(pd.concat(X.values()), "method", "baseline", "VMC-like")
+            if len(d):
+                lo, hi = boot_ci(d)
+                rows.append(dict(group=name, set=s, kind=kind, n=len(d), mean=d.mean(), lo=lo, hi=hi,
+                                 ok={m: (int(x.ok.sum()), len(x)) for m, x in X.items()}))
+    return rows
+
+
+def figure_values(src, par, gr, gs):
+    """Added 2026-12-16: the values plotted in figures/paper_fig3, 4, 5 and 7 that the sections above do not print, from the
+    functions paper_figs.py plots them with. Lines 1-903 of paper_numbers.txt come before this section and are unchanged."""
+    import vision as VI
+    L = [head("Figure values (added 2026-12-16): plotted in figures/paper_fig1-8 (paper_figs.py) and not printed above")]
+    say = L.append
+    say(f"  Fig. 1 plots no result: one simulated run, rendered; overhead camera image {VI.W} x {VI.ROWS} px, vertical field of "
+        f"view {VI.FOVY:g} deg (vision.py)")
+    say("  Fig. 3: clean grasps per motion, all runs, with the 95% Wilson CI (final/final.csv per method; VMC-like: vmc/vmc.csv,")
+    say("  paper set, which has only the rolling-friction and turntable cases)")
+    R3 = fig3_rates(src)
+    for name, _ in MOTIONS:
+        for arm, _ in FIG3_ARMS:
+            if (name, arm) in R3:
+                k, n, lo, hi = R3[name, arm]
+                say(f"    {name:17s} {arm:12s} {k:3d}/{n:3d}  {100 * k / n:5.1f}%  [{100 * lo:4.1f}, {100 * hi:5.1f}]")
+            else:
+                say(f"    {name:17s} {arm:12s} not run")
+    A, B = fig4_bins(src)
+    say("  Fig. 4a: estimate error at the trigger by blind-time bin (the runs of Fig. 2b above), per filter: runs, median blind time,")
+    say("  e_trig quartiles (the band is 25-75%)")
+    say("    filter  T_b bin      runs  median T_b [s]  e_trig 25% / median / 75% [mm]")
+    for kf in ("CV", "IMM"):
+        for i, r in A[kf].iterrows():
+            say(f"    {kf:6s}  {f'{i.left:g}-{i.right:g} s':11s} {int(r.n):5d}  {r.t:14.2f}  {r.q25:9.1f} / {r.q50:5.1f} / {r.q75:5.1f}")
+    say("  Fig. 4b: by error at the trigger, both filters: runs, median e_trig (the x position), first attempt (as Fig. 2b above)")
+    say("    e_trig bin    runs  median e_trig [mm]  first attempt")
+    for i, r in B.iterrows():
+        say(f"    {f'{i.left:g}-{i.right:g} mm':12s} {int(r.n):5d}  {r.e:18.1f}  {r.ok1:13.2f}")
+    S = sweep_at_exp1(src)
+    say(f"  Fig. 5a, delta 10 mm: the 80 mm sweep (sweep/sweep.csv) at the heights and seeds of Exp. 1 (h "
+        f"{', '.join(f'{h:g}' for h in sorted(S.h.unique()))} m; seeds {', '.join(str(s) for s in sorted(S.seed.unique()))}; "
+        f"{S.case.nunique()} cases), part of model C's")
+    say("  fit data; frozen rule's prediction as for Exp. 1 (sweep growth)")
+    for kf in ("CV", "IMM"):
+        X = S[S.kf == kf.lower()]
+        T = runs(X, gs[kf], 10.0, par)
+        T = T[T.t]
+        e, lo, hi = rate(T)
+        say(f"    {kf:3s}  first attempt (triggered) {e:.3f} [{lo:.3f}, {hi:.3f}] (width {hi - lo:.3f}), {len(T)} of {len(X)} runs "
+            f"triggered; conditional prediction {T.p.mean():.3f}")
+    say("  Fig. 7: VMC-like - baseline in clean grasps (ok, all runs): mean of the per-case differences [pts], 95% bootstrap CI over")
+    say("  the cases (20,000 draws, seed 0), as the V1 rows of the two 7.6 sections; the Phase 3 test runs (paper: 37 cases x seeds")
+    say("  3-7, fresh: 136 cases x seeds 3-4); VMC-like did not run on the paper constant- and varying-speed cases. Groups are per")
+    say("  run: a paper rolling case's acceleration depends on the seed, so the 5 paper cases of 0 < a <= 0.025 are one seed each of")
+    say("  5 rolling cases also counted in a > 0.025 (paper: 9 turntable + 23 rolling + 5 static = 37 cases)")
+    say("    set    group                               mean   95% CI            cases  ok VMC-like  ok baseline")
+    for r in vmc_effect_rows(p3_runs(src, par, gr["IMM"])):
+        (kv, nv), (kb, nb) = r["ok"]["VMC-like"], r["ok"]["baseline"]
+        say(f"    {r['set']:6s} {r['group']:33s} {100 * r['mean']:+6.1f}  [{100 * r['lo']:+6.1f}, {100 * r['hi']:+6.1f}] {r['n']:5d}  "
+            f"{kv:4d}/{nv:<4d}     {kb:4d}/{nb:<4d}")
+    return L
+
+
 def main(src):
     rd = lambda f: pd.read_csv(f"{src}/{f}")
     final, abl, fresh, rule, sweep, delta, test = (rd(f) for f in (
@@ -1257,7 +1368,7 @@ def main(src):
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
     return (L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
-            + phase3_explore(src, models["C"], gr) + addendum(src))
+            + phase3_explore(src, models["C"], gr) + addendum(src) + figure_values(src, models["C"], gr, gs))
 
 
 if __name__ == "__main__":

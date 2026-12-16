@@ -901,3 +901,80 @@ Addendum (final check, 2026-12-12): clean grasps on the fresh set, all runs (fre
   baseline                   ok 145/272 (53.3%, CI 47-59%)   lifted 206   136 cases x seeds 3-4
   V1                         ok 181/272 (66.5%, CI 61-72%)   lifted 221   136 cases x seeds 3-4
   VMC-like                   ok 213/272 (78.3%, CI 73-83%)   lifted 235   136 cases x seeds 3-4
+
+======================================================================================================================
+Figure values (added 2026-12-16): plotted in figures/paper_fig1-8 (paper_figs.py) and not printed above
+======================================================================================================================
+  Fig. 1 plots no result: one simulated run, rendered; overhead camera image 480 x 480 px, vertical field of view 49 deg (vision.py)
+  Fig. 3: clean grasps per motion, all runs, with the 95% Wilson CI (final/final.csv per method; VMC-like: vmc/vmc.csv,
+  paper set, which has only the rolling-friction and turntable cases)
+    constant speed    baseline     122/140   87.1%  [80.6,  91.7]
+    constant speed    V1           109/140   77.9%  [70.3,  83.9]
+    constant speed    VMC-like     not run
+    constant speed    ungated        0/140    0.0%  [ 0.0,   2.7]
+    constant speed    never-blind  126/140   90.0%  [83.9,  93.9]
+    constant speed    oracle       130/140   92.9%  [87.4,  96.1]
+    varying speed     baseline      37/ 45   82.2%  [68.7,  90.7]
+    varying speed     V1            37/ 45   82.2%  [68.7,  90.7]
+    varying speed     VMC-like     not run
+    varying speed     ungated        0/ 45    0.0%  [ 0.0,   7.9]
+    varying speed     never-blind   45/ 45  100.0%  [92.1, 100.0]
+    varying speed     oracle        44/ 45   97.8%  [88.4,  99.6]
+    rolling friction  baseline      85/140   60.7%  [52.4,  68.4]
+    rolling friction  V1            96/140   68.6%  [60.5,  75.7]
+    rolling friction  VMC-like     103/140   73.6%  [65.7,  80.2]
+    rolling friction  ungated        0/140    0.0%  [ 0.0,   2.7]
+    rolling friction  never-blind  117/140   83.6%  [76.6,  88.8]
+    rolling friction  oracle       128/140   91.4%  [85.6,  95.0]
+    turntable         baseline       5/ 45   11.1%  [ 4.8,  23.5]
+    turntable         V1            29/ 45   64.4%  [49.8,  76.8]
+    turntable         VMC-like      39/ 45   86.7%  [73.8,  93.7]
+    turntable         ungated        0/ 45    0.0%  [ 0.0,   7.9]
+    turntable         never-blind   37/ 45   82.2%  [68.7,  90.7]
+    turntable         oracle        34/ 45   75.6%  [61.3,  85.8]
+  Fig. 4a: estimate error at the trigger by blind-time bin (the runs of Fig. 2b above), per filter: runs, median blind time,
+  e_trig quartiles (the band is 25-75%)
+    filter  T_b bin      runs  median T_b [s]  e_trig 25% / median / 75% [mm]
+    CV      0.2-0.4 s      21            0.37        2.9 /   6.3 /   8.1
+    CV      0.4-0.6 s      54            0.50        5.2 /  11.8 /  18.5
+    CV      0.6-0.8 s      88            0.70       12.1 /  17.4 /  31.6
+    CV      0.8-1 s        69            0.90        5.5 /  25.6 /  46.1
+    CV      1-1.2 s        41            1.07        4.1 /  14.7 /  34.4
+    CV      1.2-1.5 s      21            1.27        5.8 /  19.3 /  33.4
+    IMM     0.2-0.4 s      20            0.35        1.2 /   3.1 /   5.3
+    IMM     0.4-0.6 s      66            0.52        1.9 /   3.4 /   5.2
+    IMM     0.6-0.8 s      81            0.69        2.3 /   4.4 /   9.8
+    IMM     0.8-1 s        74            0.90        2.9 /   7.6 /  15.1
+    IMM     1-1.2 s        47            1.09        4.4 /  12.7 /  24.6
+    IMM     1.2-1.5 s      18            1.35       10.1 /  19.1 /  32.4
+  Fig. 4b: by error at the trigger, both filters: runs, median e_trig (the x position), first attempt (as Fig. 2b above)
+    e_trig bin    runs  median e_trig [mm]  first attempt
+    0-2.5 mm        97                 1.3           1.00
+    2.5-5 mm       122                 3.4           0.93
+    5-7.5 mm        54                 5.8           0.91
+    7.5-10 mm       32                 8.2           0.75
+    10-15 mm        81                12.6           0.44
+    15-20 mm        53                17.4           0.30
+    20-30 mm        64                24.5           0.02
+    30-inf mm      120                50.7           0.00
+  Fig. 5a, delta 10 mm: the 80 mm sweep (sweep/sweep.csv) at the heights and seeds of Exp. 1 (h 0, 0.03, 0.06, 0.1, 0.15 m; seeds 3, 4, 5; 37 cases), part of model C's
+  fit data; frozen rule's prediction as for Exp. 1 (sweep growth)
+    CV   first attempt (triggered) 0.511 [0.390, 0.635] (width 0.245), 509 of 555 runs triggered; conditional prediction 0.554
+    IMM  first attempt (triggered) 0.822 [0.733, 0.901] (width 0.168), 511 of 555 runs triggered; conditional prediction 0.795
+  Fig. 7: VMC-like - baseline in clean grasps (ok, all runs): mean of the per-case differences [pts], 95% bootstrap CI over
+  the cases (20,000 draws, seed 0), as the V1 rows of the two 7.6 sections; the Phase 3 test runs (paper: 37 cases x seeds
+  3-7, fresh: 136 cases x seeds 3-4); VMC-like did not run on the paper constant- and varying-speed cases. Groups are per
+  run: a paper rolling case's acceleration depends on the seed, so the 5 paper cases of 0 < a <= 0.025 are one seed each of
+  5 rolling cases also counted in a > 0.025 (paper: 9 turntable + 23 rolling + 5 static = 37 cases)
+    set    group                               mean   95% CI            cases  ok VMC-like  ok baseline
+    paper  accelerating, pooled               +33.8  [ +18.1,  +49.2]    32   116/155        62/155 
+    paper  turntable                          +75.6  [ +48.9,  +93.3]     9    39/45          5/45  
+    paper  rolling friction, a > 0.025        +17.4  [  +2.2,  +32.8]    23    77/110        57/110 
+    paper  rolling friction, 0 < a <= 0.025    +0.0  [ -60.0,  +60.0]     5     3/5           3/5   
+    paper  static ball                         -8.0  [ -16.0,   +0.0]     5    23/25         25/25  
+    fresh  accelerating, pooled               +37.2  [ +28.0,  +46.3]    82   133/164        72/164 
+    fresh  turntable                          +41.7  [ +27.1,  +56.2]    24    35/48         15/48  
+    fresh  rolling friction, a > 0.025        +35.3  [ +24.1,  +46.6]    58    98/116        57/116 
+    fresh  rolling friction, 0 < a <= 0.025    +0.0  [  +0.0,   +0.0]     6    10/12         10/12  
+    fresh  constant speed                      +6.2  [  -6.2,  +20.8]    24    31/48         28/48  
+    fresh  static ball                         +8.3  [  -2.1,  +22.9]    24    39/48         35/48  
