@@ -337,7 +337,8 @@ def paper_fig2(src, out):
     b.plot(h, np.clip((h - 0.06) / 0.06, 0, 1), color=C["V1"], lw=1.5)
     b.plot(h, np.ones_like(h), color=C["ungated"], lw=1.5, ls=(0, (4, 3)))
     b.plot(h, (h / 0.1) ** gam, color=C["VMC-like"], lw=1.5)
-    b.text(0.3, 1.05, "ungated: hinge in $d$, weight 1", color=C["ungated"], ha="right", va="bottom")
+    b.text(0.3, 1.05, "ungated: hinge in $d$,\nweight 1", color=C["ungated"], ha="right", va="bottom",
+           multialignment="left")                             # two lines, ending at the axis end: clear of the VMC-like curve
     b.text(0.1, 0.45, "V1: hinge in $d$ × height gate", color=C["V1"], va="center")
     b.text(0.17, 1.95, f"VMC-like: weight on\ndamper slack² ∝\n($\\|e\\|$ / 0.1 m)$^{{{gam:.2f}}}$", color=C["VMC-like"], va="center")
     b.set(xlim=(0, 0.3), ylim=(0, 2.6), xlabel="distance to the ball $\\|e\\|$ [m]\n(= TCP height on a vertical approach)",
