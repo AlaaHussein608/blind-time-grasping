@@ -205,7 +205,9 @@ def paper_fig1(src, out):
         if gc.state == "GRASP":
             break
     t, ball = gc.log["t"][-1], sim.d.qpos[sim.ball_q:sim.ball_q + 3].copy()
-    print(f"paper_fig1: trigger at t = {t:.2f} s, last accepted frame {seen:.2f} s (blind {t - seen:.2f} s), ball {np.round(ball, 3)}")
+    print(f"paper_fig1: grasp triggered in the control step that starts at t = {t:.2f} s; last accepted frame {seen:.2f} s "
+          f"(blind {t - seen:.2f} s)")
+    state = (sim.d.time, sim.d.qpos.copy(), sim.d.qvel.copy())    # (a) and (b) are rendered from this one simulation state
     DPI, (FW, FH) = 300, (7.16, 2.5)                              # layout in whole pixels at 300 dpi: images are not resampled
     (Wa, Ha), Z, K = (1056, 672), 8, 60                           # (a) render size; (b) inset: K x K camera pixels, Z x each
     sim.m.vis.global_.offwidth, sim.m.vis.global_.offheight = Wa, Ha
@@ -237,12 +239,15 @@ def paper_fig1(src, out):
     vis[inside] = z[inside] <= depth[row[inside].astype(int), col[inside].astype(int)] + 0.004
     vis &= P[:, 2] > zb
     blocked = inside & (P[:, 2] <= zb)
+    assert sim.d.time == state[0] and np.array_equal(sim.d.qpos, state[1]) and np.array_equal(sim.d.qvel, state[2])
+    print(f"paper_fig1: (a) and (b) show the same time step, the end of that control step: t = {sim.d.time:.3f} s, physics step "
+          f"{round(sim.d.time / sim.m.opt.timestep)} (timestep {sim.m.opt.timestep * 1e3:g} ms); ball {np.round(ball, 3)}")
     r = mujoco.Renderer(sim.m, VI.ROWS, VI.W)                     # the overhead camera, at its resolution
     r.update_scene(sim.d, camera="overhead")
     frame = r.render()
     r.close()
     u, v = VI.project(ball[:2])
-    print(f"paper_fig1: red pixels in the camera frame at the trigger {int(VI.red_mask(frame).sum())}, expected for the ball "
+    print(f"paper_fig1: red pixels in the camera image {int(VI.red_mask(frame).sum())}, expected for the ball "
           f"{VI.expected_area(u, v):.0f}")
     fig = plt.figure(figsize=(FW, FH))
     box = lambda x, y, w, h: fig.add_axes([x / (FW * DPI), y / (FH * DPI), w / (FW * DPI), h / (FH * DPI)])
@@ -260,8 +265,8 @@ def paper_fig1(src, out):
     k = k[np.argmin(np.abs(row[k] - 0.6 * Ha))]
     a.text(col[k] + 90, row[k], "dotted: inside the\nhand and wrist", va="center", bbox=bb)
     a.set(xlim=(0, Wa), ylim=(Ha, 0))
-    n = VI.W                                                      # (b) the full frame, top-aligned with (a); the inset to its right
-    x0, y0 = 1140, 15 + Ha - n
+    n = VI.W                                                      # (b) the full frame and, to its right, the inset; labels
+    x0, y0 = 1140, 15 + Ha - 42 - n                               # above them, the ball label below the inset
     f, g = box(x0, y0, n, n), box(x0 + n + 36, y0, K * Z, K * Z)
     f.imshow(frame, interpolation="none")
     u0, v0 = int(round(u)) - K // 2, int(round(v)) - K // 2 + 2
@@ -273,13 +278,13 @@ def paper_fig1(src, out):
                    arrowprops=dict(arrowstyle="-", lw=0.5, color=INK, shrinkA=0, shrinkB=0))
     c, rb = zoom(u, v), Z * VI.F * RG.C.R_BALL / (VI.CAM_H - RG.C.R_BALL)
     g.add_patch(Circle(c, rb, fill=False, ec=C["CV"], lw=1.2, ls=(0, (3, 2))))
-    g.annotate("true ball position:\nhidden, frame rejected\n(< 85% visible)", (c[0] + 0.7 * rb, c[1] + 0.7 * rb), (K * Z - 8, K * Z - 8),
-               ha="right", va="bottom", bbox=bb, arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=0, shrinkB=0))
+    g.annotate("true ball position:\nhidden, frame rejected\n(< 85% visible)", (c[0], c[1] + rb), (K * Z / 2, K * Z + 10),
+               ha="center", va="top", arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=2, shrinkB=0))
     xw = sim.d.xpos[sim.m.body("link7").id]                       # joint-7 axis; the top of the wrist is at z = zb
     g.annotate("wrist", zoom(*VI.project(xw[:2] * (VI.CAM_H - RG.C.R_BALL) / (VI.CAM_H - zb))), (10, 10), va="top", bbox=bb,
                arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=0, shrinkB=4))
-    f.text(n / 2, n + 8, f"full frame, {VI.W} × {VI.ROWS} px", ha="center", va="top")
-    g.text(K * Z / 2, K * Z + 8, f"zoom × {Z}, pixels repeated", ha="center", va="top")
+    f.text(n / 2, -8, f"full frame, {VI.W} × {VI.ROWS} px", ha="center", va="bottom")
+    g.text(K * Z / 2, -8, f"zoom × {Z}, pixels repeated", ha="center", va="bottom")
     for ax in (a, f, g):
         ax.set_xticks([])
         ax.set_yticks([])
@@ -334,9 +339,9 @@ def paper_fig2(src, out):
     b.plot(h, (h / 0.1) ** gam, color=C["VMC-like"], lw=1.5)
     b.text(0.3, 1.05, "ungated: hinge in $d$, weight 1", color=C["ungated"], ha="right", va="bottom")
     b.text(0.1, 0.45, "V1: hinge in $d$ × height gate", color=C["V1"], va="center")
-    b.text(0.18, 1.95, f"VMC-like: weight on\ndamper slack² ∝\n($\\|e\\|$ / 0.1 m)$^{{{gam:.2f}}}$", color=C["VMC-like"], va="center")
+    b.text(0.17, 1.95, f"VMC-like: weight on\ndamper slack² ∝\n($\\|e\\|$ / 0.1 m)$^{{{gam:.2f}}}$", color=C["VMC-like"], va="center")
     b.set(xlim=(0, 0.3), ylim=(0, 2.6), xlabel="distance to the ball $\\|e\\|$ [m]\n(= TCP height on a vertical approach)",
-          ylabel="weight of the term (relative)")
+          ylabel="weight (each curve\nscaled separately)")
     grid(b)
     tag(a, "(a)")
     tag(b, "(b)")
