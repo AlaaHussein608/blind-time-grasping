@@ -1,7 +1,7 @@
 # Grasping a moving ball through the blind phase: code and data
 
-Code and result data for the paper *When Does Occlusion Break a Dynamic Grasp? A Blind-Time Rule for Grasping Moving
-Objects with One Fixed Camera*. A Franka Panda in MuJoCo grasps a moving ball seen by one fixed overhead camera; during
+Code and result data for the paper *Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study
+of Self-Occlusion*. A Franka Panda in MuJoCo grasps a moving ball seen by one fixed overhead camera; during
 the final approach the hand hides the ball (the blind phase). Every number and figure in the paper can be rebuilt
 from `results/`, and every result can be re-simulated with the scripts in `code/`. Phase 1 is the original study;
 Phases 2 and 3 are preregistered follow-up experiments, see
@@ -266,6 +266,19 @@ Phase 2 and 3 data; the first-draft figures do not.
   `H_REOBS`, `D_REOBS`). Both line-of-sight terms then keep clear the segment from the camera to this moved target, not
   to the ball (`fast_mppi.py`). This follows `results/PREREGISTRATION_phase3.md` §1 literally. It affects only runs
   that retry, for V1 and VMC-like alike.
+
+## How to cite
+
+If you use this code or data, please cite the paper and the archived release of this repository:
+
+- A. Hussein and H. Saad, "Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of
+  Self-Occlusion," [TODO: journal, year, and DOI once published].
+- A. Hussein and H. Saad, *Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of
+  Self-Occlusion* (code and data), Zenodo, [TODO: year and DOI of the release].
+
+Authors: Alaa Hussein (ORCID [0009-0009-6016-1002](https://orcid.org/0009-0009-6016-1002)) and Haidar Saad (ORCID
+[0009-0009-1438-5056](https://orcid.org/0009-0009-1438-5056)), Manara University, Lattakia, Syria. The metadata of
+the archived release are in `.zenodo.json`.
 
 ## License
 

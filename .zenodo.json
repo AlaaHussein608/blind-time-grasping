@@ -1,0 +1,18 @@
+{
+  "title": "Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of Self-Occlusion",
+  "upload_type": "software",
+  "description": "Code, result data, preregistrations, and run logs of the study \"Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of Self-Occlusion\". A Franka Emika Panda arm in MuJoCo grasps a moving ball seen by one fixed overhead camera. A script recomputes every reported result from the data. The code is under the MIT License; the robot meshes and models from MuJoCo Menagerie keep the Apache License 2.0 (see README.md).",
+  "creators": [
+    {
+      "name": "Hussein, Alaa",
+      "affiliation": "Manara University, Lattakia, Syria",
+      "orcid": "0009-0009-6016-1002"
+    },
+    {
+      "name": "Saad, Haidar",
+      "affiliation": "Manara University, Lattakia, Syria",
+      "orcid": "0009-0009-1438-5056"
+    }
+  ],
+  "license": "MIT"
+}
