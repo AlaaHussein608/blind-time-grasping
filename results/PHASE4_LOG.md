@@ -22,3 +22,13 @@ None so far.
 - 2026-12-18 11:51:15 end (exit 0): python3 phase4.py --quick --workers 2 --out /tmp/claude-1000/s/775838558838/scratchpad/p4/smoke
 - 2026-12-18 11:51:15 start: python3 phase4.py
 - 2026-12-18 12:21:23 end (exit 0): python3 phase4.py
+- 2026-12-18 12:21:28 results: commit 860a9bd, push exit 0
+- 2026-12-18 12:22 GitHub's push record shows 6b413c3 -> 860a9bd at 2026-12-18T09:21:27Z (12:21:27 local). 729 runs, no duplicates; 3 runs with 'no IK goal'. Analysis waits for the authors' OK.
+- 2026-12-18 Analysis, as §2-3 of the preregistration define it: `phase4()` in `paper_numbers.py`, a new last section
+  whose output fills lines 981-1260 of `paper_numbers.txt`. Before the change, the unchanged script reproduced the old
+  `paper_numbers.txt` byte for byte. After it, lines 1-980 are identical (`cmp`).
+  - Every check: A 2 of 4 met (A2 and A4 not met), B 5 of 8 met (B2, B5 and B8 not met), C1 equivalent (met). The
+    pre-run number lay inside the CI in 2 of 4.
+  - At family-wise 5% (Holm), B2, B5 and B8 become met; A2 and A4 stay not met.
+  - Exploratory, not preregistered (asked for after the runs): oracle − VMC-like on the fresh set, clean grasps, paired
+    per case, in `phase4_explore()`.

@@ -978,3 +978,283 @@ Figure values (added 2026-12-16): plotted in figures/paper_fig1-8 (paper_figs.py
     fresh  rolling friction, 0 < a <= 0.025    +0.0  [  +0.0,   +0.0]     6    10/12         10/12  
     fresh  constant speed                      +6.2  [  -6.2,  +20.8]    24    31/48         28/48  
     fresh  static ball                         +8.3  [  -2.1,  +22.9]    24    39/48         35/48  
+
+======================================================================================================================
+Phase 4: the runs that complete the design (phase4/phase4.csv), checked against results/PREREGISTRATION_phase4.md (log: results/PHASE4_LOG.md)
+======================================================================================================================
+  frozen rule as in Phases 2 and 3: model C p_max 1.000, sigma 4.446 mm, delta_perp 16.295 mm; IMM natural-occlusion growth (e0 mm, v mm/s, a mm/s^2, s) 1.30, 0.45, 13.76, 1.13; delta 10 mm
+  A met: the conditional prediction (the frozen rule on the runs' blind times, paired per case) lies inside the 95% CI; pre-run
+  numbers (PREREGISTRATION_phase4.md section 3 A) reported, not judged. B met: the preregistered value (section 3 B, the same
+  contrast on the other case set) lies inside the 95% CI. C1 met: the 90% CI (percentiles 5 and 95 of the same 20,000 draws) lies
+  inside (-10, +10) pts (TOST); label as in Phase 3 C. A comparison that keeps fewer than 10 cases is descriptive, not judged.
+  Paired per case, boot_ci (20,000, seed 0), Wilcoxon zsplit / pratt / wilcox; groups: paper_numbers.groups, per run.
+  final set, 74 cases x seeds 3-7: final.csv (baseline, V1, never-blind, oracle; the 166 never-blind rows from before the blind-time
+  fix take blind, e_p0 and e_v0 from neverblind_rerun.csv); VMC-like: vmc.csv (37 paper cases) + phase4.csv (37 kinematic cases).
+  fresh set, 136 cases x seeds 3-4: fresh.csv (baseline, V1), vmc.csv (VMC-like), phase4.csv (never-blind, oracle).
+
+======================================================================================================================
+Phase 4: the runs (phase4/phase4.csv) and the identity check (identity_check_phase4/)
+======================================================================================================================
+  final-line VMC-like     37 cases x seeds [3, 4, 5, 6, 7]: ok 156/185 (84.3%, CI 78-89%), lifted 168, no IK goal 2
+  fresh      never-blind  136 cases x seeds [3, 4]: ok 205/272 (75.4%, CI 70-80%), lifted 251, no IK goal 0
+  fresh      oracle       136 cases x seeds [3, 4]: ok 205/272 (75.4%, CI 70-80%), lifted 253, no IK goal 1
+  identity check, identity_check_phase4/comparison.txt: 5 of 5 rows identical in every compared column
+  identity check, identity_check_phase4/phase4_rows.txt: 3 of 3 rows identical in every compared column
+
+======================================================================================================================
+Phase 4, A: first attempt (ok1 of triggered runs), the frozen probabilistic rule (A1-A4)
+======================================================================================================================
+  A1 final, constant speed: 23 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 102/115, 0.51, 2.0; baseline 108/115, 0.85, 3.8
+      A1 VMC-like - baseline: +7.6 pts [+0.0, +18.1] (width 18.1), 21 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.28, pratt 0.17, wilcox 0.13; conditional prediction +14.8: [A1] met; pre-run +8.1 inside the CI
+      no IK goal per arm: VMC-like 2, baseline 0
+  A2 final, constant speed: 23 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 102/115, 0.51, 2.0; V1 107/115, 0.51, 2.4
+      A2 VMC-like - V1: +15.2 pts [+7.6, +24.8] (width 17.1), 21 cases (2 left out: no triggered run in every arm); Wilcoxon p zsplit 0.0034, pratt 0.0018, wilcox 0.004; conditional prediction -1.1: [A2] NOT MET; pre-run -8.0 outside the CI
+      no IK goal per arm: VMC-like 2, V1 3
+  A3 fresh, accelerating, pooled: 82 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: never-blind 157/164, 0.07, 1.2; baseline 155/164, 0.97, 13.9
+      A3 never-blind - baseline: +38.6 pts [+29.1, +48.1] (width 19.0), 79 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 5.1e-09, pratt 1.9e-09, wilcox 1.1e-08; conditional prediction +33.5: [A3] met; pre-run +33.5 inside the CI
+      no IK goal per arm: never-blind 0, baseline 0
+  A4 fresh, constant speed: 24 cases; per arm: triggered / runs, median blind [s], median e_trig [mm]: never-blind 39/48, 0.07, 0.9; baseline 40/48, 0.92, 5.4
+      A4 never-blind - baseline: +0.0 pts [-12.5, +10.0] (width 22.5), 20 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.73, pratt 0.61, wilcox 1; conditional prediction +31.2: [A4] NOT MET; pre-run +31.6 outside the CI
+      no IK goal per arm: never-blind 0, baseline 0
+
+======================================================================================================================
+Phase 4, B: clean grasps (ok, all runs); predicted: the same contrast on the other case set (B1-B8)
+======================================================================================================================
+  B1 final, constant speed: ok VMC-like 99/115 (86.1%, CI 79-91%), baseline 97/115 (84.3%, CI 77-90%); predicted +6.2 (preregistered; recomputed now from the fresh set: +6.2 [-6.2, +20.8], 24 cases)
+      B1 VMC-like - baseline: +1.7 pts [-8.7, +13.0] (width 21.7), 23 cases; Wilcoxon p zsplit 0.96, pratt 0.95, wilcox 0.75; predicted +6.2: [B1] met
+      no IK goal per arm: VMC-like 2, baseline 0
+  B2 final, constant speed: ok VMC-like 99/115 (86.1%, CI 79-91%), V1 87/115 (75.7%, CI 67-83%); predicted -2.1 (preregistered; recomputed now from the fresh set: -2.1 [-18.8, +14.6], 24 cases)
+      B2 VMC-like - V1: +10.4 pts [-0.9, +21.7] (width 22.6), 23 cases; Wilcoxon p zsplit 0.018, pratt 0.011, wilcox 0.041; predicted -2.1: [B2] NOT MET
+      no IK goal per arm: VMC-like 2, V1 3
+  B3 fresh, accelerating, pooled: ok never-blind 127/164 (77.4%, CI 70-83%), baseline 72/164 (43.9%, CI 37-52%); predicted +40.9 (preregistered; recomputed now from the final set: +40.9 [+29.4, +52.3], 32 cases)
+      B3 never-blind - baseline: +33.5 pts [+24.4, +43.3] (width 18.9), 82 cases; Wilcoxon p zsplit 4.3e-08, pratt 1.4e-08, wilcox 5e-08; predicted +40.9: [B3] met
+      no IK goal per arm: never-blind 0, baseline 0
+  B4 fresh, constant speed: ok never-blind 28/48 (58.3%, CI 44-71%), baseline 28/48 (58.3%, CI 44-71%); predicted +4.3 (preregistered; recomputed now from the final set: +4.3 [-0.9, +13.0], 23 cases)
+      B4 never-blind - baseline: +0.0 pts [-10.4, +8.3] (width 18.8), 24 cases; Wilcoxon p zsplit 0.74, pratt 0.6, wilcox 1; predicted +4.3: [B4] met
+      no IK goal per arm: never-blind 0, baseline 0
+  B5 fresh, static: ok never-blind 40/48 (83.3%, CI 70-91%), baseline 35/48 (72.9%, CI 59-83%); predicted -4.0 (preregistered; recomputed now from the final set: -4.0 [-10.0, +0.0], 10 cases)
+      B5 never-blind - baseline: +10.4 pts [+0.0, +22.9] (width 22.9), 24 cases; Wilcoxon p zsplit 0.19, pratt 0.099, wilcox 0.096; predicted -4.0: [B5] NOT MET
+      no IK goal per arm: never-blind 0, baseline 0
+  B6 fresh, accelerating, pooled: ok oracle 125/164 (76.2%, CI 69-82%), never-blind 127/164 (77.4%, CI 70-83%); predicted +4.4 (preregistered; recomputed now from the final set: +4.4 [-5.0, +14.4], 32 cases)
+      B6 oracle - never-blind: -1.2 pts [-8.5, +6.1] (width 14.6), 82 cases; Wilcoxon p zsplit 0.85, pratt 0.81, wilcox 0.73; predicted +4.4: [B6] met
+      no IK goal per arm: oracle 1, never-blind 0
+  B7 fresh, constant speed: ok oracle 30/48 (62.5%, CI 48-75%), never-blind 28/48 (58.3%, CI 44-71%); predicted +2.6 (preregistered; recomputed now from the final set: +2.6 [-1.7, +7.0], 23 cases)
+      B7 oracle - never-blind: +4.2 pts [-10.4, +18.8] (width 29.2), 24 cases; Wilcoxon p zsplit 0.73, pratt 0.64, wilcox 0.58; predicted +2.6: [B7] met
+      no IK goal per arm: oracle 0, never-blind 0
+  B8 fresh, accelerating, pooled: ok never-blind 127/164 (77.4%, CI 70-83%), VMC-like 133/164 (81.1%, CI 74-86%); predicted +7.2 (preregistered; recomputed now from the final set: +7.2 [-5.3, +19.1], 32 cases)
+      B8 never-blind - VMC-like: -3.7 pts [-12.8, +5.5] (width 18.3), 82 cases; Wilcoxon p zsplit 0.58, pratt 0.53, wilcox 0.41; predicted +7.2: [B8] NOT MET
+      no IK goal per arm: never-blind 0, VMC-like 0
+
+======================================================================================================================
+Phase 4, C1: oracle - never-blind in clean grasps (ok, all runs), fresh set, all cases: equivalence (TOST, margin +-10 pts)
+======================================================================================================================
+  C1 fresh, all: +0.0 pts; 90% CI [-5.1, +5.1], 95% CI [-6.2, +6.2] (width 12.5), 136 cases; ok oracle 205/272 (75.4%, CI 70-80%), never-blind 205/272 (75.4%, CI 70-80%); predicted: equivalent (final set +3.0 [-1.4, +7.6], 74 cases): equivalent, met
+      no IK goal per arm: oracle 1, never-blind 0
+
+======================================================================================================================
+Phase 4, reported (not judged), final set: VMC-like on the kinematic cases, all 74 cases, static balls
+======================================================================================================================
+  final, varying speed (9 cases: descriptive): ok VMC-like 34/45 (75.6%, CI 61-86%), baseline 37/45 (82.2%, CI 69-91%), V1 37/45 (82.2%, CI 69-91%); per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 45/45, 0.61, 9.0; baseline 45/45, 0.87, 7.7; V1 45/45, 0.59, 4.7
+      VMC-like - baseline, first attempt (triggered): -6.7 pts [-26.7, +8.9] (width 35.6), 9 cases; Wilcoxon p zsplit 0.88, pratt 0.88, wilcox 0.75; conditional prediction +12.7: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): -6.7 pts [-26.7, +8.9] (width 35.6), 9 cases; Wilcoxon p zsplit 0.88, pratt 0.88, wilcox 0.75: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): -6.7 pts [-24.4, +8.9] (width 33.3), 9 cases; Wilcoxon p zsplit 0.78, pratt 0.78, wilcox 0.66; conditional prediction -2.1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): -6.7 pts [-24.4, +8.9] (width 33.3), 9 cases; Wilcoxon p zsplit 0.78, pratt 0.78, wilcox 0.66: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  final, static (the 5 kinematic static cases: descriptive): ok VMC-like 23/25 (92.0%, CI 75-98%), baseline 25/25 (100.0%, CI 87-100%), V1 22/25 (88.0%, CI 70-96%); per arm: triggered / runs, median blind [s], median e_trig [mm]: VMC-like 25/25, 0.55, 1.4; baseline 25/25, 0.95, 2.9; V1 25/25, 0.63, 1.7
+      VMC-like - baseline, first attempt (triggered): -8.0 pts [-16.0, +0.0] (width 16.0), 5 cases; Wilcoxon p zsplit 0.5, pratt 0.5, wilcox 0.5; conditional prediction +18.9: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - baseline, ok (all runs): -8.0 pts [-16.0, +0.0] (width 16.0), 5 cases; Wilcoxon p zsplit 0.5, pratt 0.5, wilcox 0.5: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, first attempt (triggered): +4.0 pts [-12.0, +24.0] (width 36.0), 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1; conditional prediction +3.2: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      VMC-like - V1, ok (all runs): +4.0 pts [-12.0, +24.0] (width 36.0), 5 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+  final, all (74 cases; half of VMC-like's runs from Phase 3): ok baseline 249/370 (67.3%, CI 62-72%), V1 271/370 (73.2%, CI 69-77%), VMC-like 298/370 (80.5%, CI 76-84%), never-blind 325/370 (87.8%, CI 84-91%), oracle 336/370 (90.8%, CI 87-93%)
+      VMC-like - baseline, ok (all runs): +13.2 pts [+4.6, +22.2] (width 17.6), 74 cases; Wilcoxon p zsplit 0.039, pratt 0.03, wilcox 0.0041: reported (secondary)
+      no IK goal per arm: VMC-like 2, baseline 1
+      VMC-like - V1, ok (all runs): +7.3 pts [+0.5, +14.3] (width 13.8), 74 cases; Wilcoxon p zsplit 0.013, pratt 0.0087, wilcox 0.033: reported (secondary)
+      no IK goal per arm: VMC-like 2, V1 4
+      never-blind - VMC-like, ok (all runs): +7.3 pts [-0.3, +14.6] (width 14.9), 74 cases; Wilcoxon p zsplit 0.02, pratt 0.013, wilcox 0.031: reported (secondary)
+      no IK goal per arm: never-blind 1, VMC-like 2
+  final, static (10 cases; half of VMC-like's runs from Phase 3): ok baseline 50/50 (100.0%, CI 93-100%), V1 44/50 (88.0%, CI 76-94%), VMC-like 46/50 (92.0%, CI 81-97%), never-blind 48/50 (96.0%, CI 87-99%), oracle 50/50 (100.0%, CI 93-100%)
+      VMC-like - baseline, ok (all runs): -8.0 pts [-14.0, -2.0] (width 12.0), 10 cases; Wilcoxon p zsplit 0.12, pratt 0.12, wilcox 0.12: reported (secondary)
+      no IK goal per arm: VMC-like 0, baseline 0
+      VMC-like - V1, ok (all runs): +4.0 pts [-8.0, +16.0] (width 24.0), 10 cases; Wilcoxon p zsplit 0.75, pratt 0.75, wilcox 0.5: reported (secondary)
+      no IK goal per arm: VMC-like 0, V1 0
+      never-blind - VMC-like, ok (all runs): +4.0 pts [-6.0, +12.0] (width 18.0), 10 cases; Wilcoxon p zsplit 0.69, pratt 0.69, wilcox 0.69: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+  TOST labels (margin +-10 pts), VMC-like - V1, ok, as Phase 3 C:
+    final, constant speed: +10.4 pts; 90% CI [+0.9, +20.0], 95% CI [-0.9, +21.7], 23 cases: inconclusive
+    final, all: +7.3 pts; 90% CI [+1.6, +13.2], 95% CI [+0.5, +14.3], 74 cases: different
+  clean grasps per method and motion (Fig. 3, Table 1 grouping: final.py motions; constant speed and rolling friction each
+  include 5 static balls), Wilson 95% CI; the ungated cost is unchanged (final.csv, 0 of 370):
+    baseline     all 249/370 (67.3%, CI 62-72%);  constant speed 122/140;  varying speed 37/45;  rolling friction 85/140;  turntable 5/45
+    V1           all 271/370 (73.2%, CI 69-77%);  constant speed 109/140;  varying speed 37/45;  rolling friction 96/140;  turntable 29/45
+    VMC-like     all 298/370 (80.5%, CI 76-84%);  constant speed 122/140;  varying speed 34/45;  rolling friction 103/140;  turntable 39/45
+    never-blind  all 325/370 (87.8%, CI 84-91%);  constant speed 126/140;  varying speed 45/45;  rolling friction 117/140;  turntable 37/45
+    oracle       all 336/370 (90.8%, CI 87-93%);  constant speed 130/140;  varying speed 44/45;  rolling friction 128/140;  turntable 34/45
+  final, constant speed, 23 cases, runs per method 115: outcome classes as in Phase 2 Exp. 3
+    baseline     ok 97, bump 11, other contact 0, timeout 7, miss 0, no IK goal 0; first contact of the bumps: not logged
+    V1           ok 87, bump 20, other contact 0, timeout 5, miss 0, no IK goal 3; first contact of the bumps: not logged
+    VMC-like     ok 99, bump 4, other contact 0, timeout 10, miss 0, no IK goal 2; first contact of the bumps: APPROACH / left_finger 3, APPROACH / right_finger 1
+    never-blind  ok 102, bump 11, other contact 0, timeout 2, miss 0, no IK goal 0; first contact of the bumps: not logged
+    oracle       ok 105, bump 10, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: not logged
+  final, static, 10 cases, runs per method 50: outcome classes as in Phase 2 Exp. 3
+    baseline     ok 50, bump 0, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: not logged
+    V1           ok 44, bump 6, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: not logged
+    VMC-like     ok 46, bump 4, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: APPROACH / left_finger 4
+    never-blind  ok 48, bump 2, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: not logged
+    oracle       ok 50, bump 0, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: not logged
+
+======================================================================================================================
+Phase 4, reported (not judged), fresh set: the never-blind camera and the oracle
+======================================================================================================================
+  fresh, all 136 cases: ok baseline 145/272 (53.3%, CI 47-59%), V1 181/272 (66.5%, CI 61-72%), VMC-like 213/272 (78.3%, CI 73-83%), never-blind 205/272 (75.4%, CI 70-80%), oracle 205/272 (75.4%, CI 70-80%)
+      never-blind - baseline, ok (all runs): +22.1 pts [+15.4, +29.0] (width 13.6), 136 cases; Wilcoxon p zsplit 1.1e-07, pratt 5.6e-09, wilcox 3.6e-08: reported (secondary)
+      no IK goal per arm: never-blind 0, baseline 0
+      oracle - baseline, ok (all runs): +22.1 pts [+14.3, +30.1] (width 15.8), 136 cases; Wilcoxon p zsplit 1.3e-06, pratt 3.3e-07, wilcox 1.6e-06: reported (secondary)
+      no IK goal per arm: oracle 1, baseline 0
+  share of the baseline-oracle gap the never-blind camera recovers: fresh +22.1 of +22.1 pts (1.00); final +20.5 of +23.5 pts (0.87)
+      all: never-blind - V1, first attempt (triggered): +7.6 pts [+0.0, +15.2] (width 15.2), 125 cases (11 left out: no triggered run in every arm); Wilcoxon p zsplit 0.04, pratt 0.025, wilcox 0.08; conditional prediction +17.7: reported (secondary)
+      no IK goal per arm: never-blind 0, V1 0
+      all: never-blind - V1, ok (all runs): +8.8 pts [+1.5, +16.2] (width 14.7), 136 cases; Wilcoxon p zsplit 0.015, pratt 0.0081, wilcox 0.032: reported (secondary)
+      no IK goal per arm: never-blind 0, V1 0
+      all: never-blind - VMC-like, first attempt (triggered): -8.1 pts [-14.9, -1.2] (width 13.7), 124 cases (12 left out: no triggered run in every arm); Wilcoxon p zsplit 0.1, pratt 0.056, wilcox 0.018; conditional prediction +17.1: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+      all: never-blind - VMC-like, ok (all runs): -2.9 pts [-9.6, +3.7] (width 13.2), 136 cases; Wilcoxon p zsplit 0.49, pratt 0.43, wilcox 0.37: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+      accelerating, pooled: never-blind - V1, first attempt (triggered): +7.6 pts [-2.5, +17.7] (width 20.3), 79 cases (3 left out: no triggered run in every arm); Wilcoxon p zsplit 0.13, pratt 0.097, wilcox 0.15; conditional prediction +16.8: reported (secondary)
+      no IK goal per arm: never-blind 0, V1 0
+      accelerating, pooled: never-blind - V1, ok (all runs): +7.9 pts [-1.8, +17.7] (width 19.5), 82 cases; Wilcoxon p zsplit 0.1, pratt 0.08, wilcox 0.13: reported (secondary)
+      no IK goal per arm: never-blind 0, V1 0
+      accelerating, pooled: never-blind - VMC-like, first attempt (triggered): -6.4 pts [-16.0, +2.6] (width 18.6), 78 cases (4 left out: no triggered run in every arm); Wilcoxon p zsplit 0.34, pratt 0.29, wilcox 0.16; conditional prediction +16.8: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+      accelerating, pooled: never-blind - VMC-like, ok (all runs): -3.7 pts [-12.8, +5.5] (width 18.3), 82 cases; Wilcoxon p zsplit 0.58, pratt 0.53, wilcox 0.41: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+      static: oracle - never-blind, ok (all runs): +0.0 pts [-18.8, +18.8] (width 37.5), 24 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: oracle 0, never-blind 0
+  fresh, turntable: 24 cases; ok baseline 15/48 (31.2%, CI 20-45%), V1 33/48 (68.8%, CI 55-80%), VMC-like 35/48 (72.9%, CI 59-83%), never-blind 39/48 (81.2%, CI 68-90%), oracle 40/48 (83.3%, CI 70-91%)
+      never-blind - baseline, ok (all runs): +50.0 pts [+33.3, +66.7] (width 33.3), 24 cases; Wilcoxon p zsplit 0.00021, pratt 0.00018, wilcox 0.00033: reported (secondary)
+      no IK goal per arm: never-blind 0, baseline 0
+      oracle - never-blind, ok (all runs): +2.1 pts [-8.3, +12.5] (width 20.8), 24 cases; Wilcoxon p zsplit 0.98, pratt 0.96, wilcox 0.71: reported (secondary)
+      no IK goal per arm: oracle 0, never-blind 0
+      never-blind - VMC-like, ok (all runs): +8.3 pts [-10.4, +27.1] (width 37.5), 24 cases; Wilcoxon p zsplit 0.4, pratt 0.36, wilcox 0.38: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+  fresh, rolling, a > 0.0247: 58 cases; ok baseline 57/116 (49.1%, CI 40-58%), V1 81/116 (69.8%, CI 61-77%), VMC-like 98/116 (84.5%, CI 77-90%), never-blind 88/116 (75.9%, CI 67-83%), oracle 85/116 (73.3%, CI 65-80%)
+      never-blind - baseline, ok (all runs): +26.7 pts [+16.4, +37.1] (width 20.7), 58 cases; Wilcoxon p zsplit 6.9e-05, pratt 2.4e-05, wilcox 3.9e-05: reported (secondary)
+      no IK goal per arm: never-blind 0, baseline 0
+      oracle - never-blind, ok (all runs): -2.6 pts [-12.1, +6.9] (width 19.0), 58 cases; Wilcoxon p zsplit 0.79, pratt 0.76, wilcox 0.56: reported (secondary)
+      no IK goal per arm: oracle 1, never-blind 0
+      never-blind - VMC-like, ok (all runs): -8.6 pts [-19.0, +1.7] (width 20.7), 58 cases; Wilcoxon p zsplit 0.21, pratt 0.15, wilcox 0.097: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+  fresh, rolling low: 6 cases (descriptive); ok baseline 10/12 (83.3%, CI 55-95%), V1 8/12 (66.7%, CI 39-86%), VMC-like 10/12 (83.3%, CI 55-95%), never-blind 10/12 (83.3%, CI 55-95%), oracle 10/12 (83.3%, CI 55-95%)
+      never-blind - baseline, ok (all runs): +0.0 pts [+0.0, +0.0] (width 0.0), 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: never-blind 0, baseline 0
+      oracle - never-blind, ok (all runs): +0.0 pts [+0.0, +0.0] (width 0.0), 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: oracle 0, never-blind 0
+      never-blind - VMC-like, ok (all runs): +0.0 pts [+0.0, +0.0] (width 0.0), 6 cases; Wilcoxon p zsplit 1, pratt 1, wilcox 1: reported (secondary)
+      no IK goal per arm: never-blind 0, VMC-like 0
+  clean grasps per method and group, Wilson 95% CI:
+    baseline     accelerating, pooled 72/164 (43.9%, CI 37-52%);  constant speed 28/48 (58.3%, CI 44-71%);  static 35/48 (72.9%, CI 59-83%);  rolling low 10/12 (83.3%, CI 55-95%)
+    V1           accelerating, pooled 114/164 (69.5%, CI 62-76%);  constant speed 32/48 (66.7%, CI 53-78%);  static 27/48 (56.2%, CI 42-69%);  rolling low 8/12 (66.7%, CI 39-86%)
+    VMC-like     accelerating, pooled 133/164 (81.1%, CI 74-86%);  constant speed 31/48 (64.6%, CI 50-77%);  static 39/48 (81.2%, CI 68-90%);  rolling low 10/12 (83.3%, CI 55-95%)
+    never-blind  accelerating, pooled 127/164 (77.4%, CI 70-83%);  constant speed 28/48 (58.3%, CI 44-71%);  static 40/48 (83.3%, CI 70-91%);  rolling low 10/12 (83.3%, CI 55-95%)
+    oracle       accelerating, pooled 125/164 (76.2%, CI 69-82%);  constant speed 30/48 (62.5%, CI 48-75%);  static 40/48 (83.3%, CI 70-91%);  rolling low 10/12 (83.3%, CI 55-95%)
+  fresh, static, 24 cases, runs per method 48: outcome classes as in Phase 2 Exp. 3
+    baseline     ok 35, bump 9, other contact 0, timeout 4, miss 0, no IK goal 0; first contact of the bumps: not logged
+    V1           ok 27, bump 17, other contact 0, timeout 4, miss 0, no IK goal 0; first contact of the bumps: not logged
+    VMC-like     ok 39, bump 5, other contact 0, timeout 4, miss 0, no IK goal 0; first contact of the bumps: APPROACH / left_finger 4, APPROACH / right_finger 1
+    never-blind  ok 40, bump 8, other contact 0, timeout 0, miss 0, no IK goal 0; first contact of the bumps: APPROACH / left_finger 8
+    oracle       ok 40, bump 6, other contact 0, timeout 2, miss 0, no IK goal 0; first contact of the bumps: APPROACH / left_finger 4, APPROACH / right_finger 2
+
+======================================================================================================================
+Phase 4, reported: median blind time and e_trig per arm and group; 'no IK goal' runs per arm
+======================================================================================================================
+  final, accelerating, pooled: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 132/155, 0.96, 14.2; V1 130/155, 0.59, 4.2; VMC-like 127/155, 0.56, 2.4; never-blind 142/155, 0.08, 1.0; oracle 0/155, nan, nan (the oracle records no blind time)
+  final, constant speed: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 108/115, 0.85, 3.8; V1 107/115, 0.51, 2.4; VMC-like 102/115, 0.51, 2.0; never-blind 113/115, 0.07, 1.0; oracle 0/115, nan, nan (the oracle records no blind time)
+  final, varying speed: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 45/45, 0.87, 7.7; V1 45/45, 0.59, 4.7; VMC-like 45/45, 0.61, 9.0; never-blind 45/45, 0.07, 1.8; oracle 0/45, nan, nan (the oracle records no blind time)
+  final, static: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 50/50, 0.95, 2.9; V1 50/50, 0.65, 1.7; VMC-like 50/50, 0.57, 1.4; never-blind 50/50, 0.07, 0.7; oracle 0/50, nan, nan (the oracle records no blind time)
+  final, all: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 340/370, 0.91, 5.3; V1 337/370, 0.57, 2.9; VMC-like 328/370, 0.55, 2.4; never-blind 355/370, 0.07, 1.0; oracle 0/370, nan, nan (the oracle records no blind time)
+  final, no IK goal per arm: baseline 1/370, V1 4/370, VMC-like 2/370, never-blind 1/370, oracle 2/370
+  fresh, accelerating, pooled: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 155/164, 0.97, 13.9; V1 156/164, 0.59, 3.7; VMC-like 154/164, 0.59, 2.5; never-blind 157/164, 0.07, 1.2; oracle 0/164, nan, nan (the oracle records no blind time)
+  fresh, constant speed: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 40/48, 0.92, 5.4; V1 36/48, 0.53, 1.9; VMC-like 34/48, 0.50, 2.1; never-blind 39/48, 0.07, 0.9; oracle 0/48, nan, nan (the oracle records no blind time)
+  fresh, static: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 44/48, 1.14, 3.7; V1 44/48, 0.74, 1.9; VMC-like 44/48, 0.61, 1.5; never-blind 48/48, 0.07, 0.6; oracle 0/48, nan, nan (the oracle records no blind time)
+  fresh, all: per arm: triggered / runs, median blind [s], median e_trig [mm]: baseline 249/272, 0.99, 9.1; V1 246/272, 0.59, 2.9; VMC-like 242/272, 0.57, 2.3; never-blind 254/272, 0.07, 1.1; oracle 0/272, nan, nan (the oracle records no blind time)
+  fresh, no IK goal per arm: baseline 0/272, V1 0/272, VMC-like 0/272, never-blind 0/272, oracle 1/272
+
+======================================================================================================================
+Phase 4, reported: logistic GEE odds ratios (clusters = case) for B and C1, next to the case bootstrap
+======================================================================================================================
+  GEE as in the robustness section (logit, clusters = case, exchangeable, robust covariance, Wald 95% CI), on the runs of the
+  bootstrap comparison; conclusion: the CI lies above 0 (odds ratio: 1), below it, or contains it (none).
+  id   comparison                                     bootstrap, pts [95% CI] cases  odds ratio [95% CI]       p  conclusion
+  B1   final, constant speed: VMC-like - baseline, ok   +1.7 [-8.7, +13.0]    23    1.15 [0.49, 2.69]    0.75  same (none)
+  B2   final, constant speed: VMC-like - V1, ok        +10.4 [-0.9, +21.7]    23    1.99 [0.84, 4.70]    0.12  same (none)
+  B3   fresh, accelerating: never-blind - baseline, ok  +33.5 [+24.4, +43.3]    82    4.39 [2.77, 6.96] 3.3e-10  same (+)
+  B4   fresh, constant speed: never-blind - baseline, ok   +0.0 [-10.4, +8.3]    24    1.00 [0.66, 1.51]       1  same (none)
+  B5   fresh, static: never-blind - baseline, ok       +10.4 [+0.0, +22.9]    24    1.86 [0.93, 3.69]   0.077  same (none)
+  B6   fresh, accelerating: oracle - never-blind, ok    -1.2 [-8.5, +6.1]    82    0.93 [0.62, 1.41]    0.75  same (none)
+  B7   fresh, constant speed: oracle - never-blind, ok   +4.2 [-10.4, +18.8]    24    1.19 [0.63, 2.25]    0.59  same (none)
+  B8   fresh, accelerating: never-blind - VMC-like, ok   -3.7 [-12.8, +5.5]    82    0.80 [0.46, 1.39]    0.43  same (none)
+  C1   fresh, all: oracle - never-blind, ok             +0.0 [-6.2, +6.2]   136    1.00 [0.72, 1.39]       1  same (none)
+
+======================================================================================================================
+Phase 4, reported: Holm-adjusted p over the 12 checks of A and B
+======================================================================================================================
+  p: two-sided bootstrap p from the draws of the check's CI, for its predicted value (A: the conditional prediction; B: the
+  preregistered value). At family-wise 5% a check is not met if its Holm p < 0.05.
+  id   check                                                   null        p   Holm p  verdict -> at family-wise 5%
+  A1   final, constant speed: VMC-like - baseline, ok1        +14.8    0.155    0.785  met -> met
+  A2   final, constant speed: VMC-like - V1, ok1               -1.1   0.0001   0.0012  NOT MET -> NOT MET
+  A3   fresh, accelerating: never-blind - baseline, ok1       +33.5    0.272        1  met -> met
+  A4   fresh, constant speed: never-blind - baseline, ok1     +31.2   0.0001   0.0012  NOT MET -> NOT MET
+  B1   final, constant speed: VMC-like - baseline, ok          +6.2    0.382        1  met -> met
+  B2   final, constant speed: VMC-like - V1, ok                -2.1   0.0348    0.278  NOT MET -> met
+  B3   fresh, accelerating: never-blind - baseline, ok        +40.9    0.112    0.785  met -> met
+  B4   fresh, constant speed: never-blind - baseline, ok       +4.3     0.28        1  met -> met
+  B5   fresh, static: never-blind - baseline, ok               -4.0   0.0088    0.088  NOT MET -> met
+  B6   fresh, accelerating: oracle - never-blind, ok           +4.4    0.115    0.785  met -> met
+  B7   fresh, constant speed: oracle - never-blind, ok         +2.6    0.898        1  met -> met
+  B8   fresh, accelerating: never-blind - VMC-like, ok         +7.2    0.021    0.189  NOT MET -> met
+  verdicts that change at family-wise 5%: B2, B5, B8
+
+======================================================================================================================
+Phase 4: every check (A: conditional prediction, pre-run reported; B: preregistered value; C1: equivalence)
+======================================================================================================================
+  id   check                                                predicted  pre-run  observed            95% CI  width  verdict
+  A1   final, constant speed: VMC-like - baseline, ok1          +14.8     +8.1      +7.6     [+0.0, +18.1]   18.1  met, pre-run inside
+  A2   final, constant speed: VMC-like - V1, ok1                 -1.1     -8.0     +15.2     [+7.6, +24.8]   17.1  NOT MET, pre-run outside
+  A3   fresh, accelerating: never-blind - baseline, ok1         +33.5    +33.5     +38.6    [+29.1, +48.1]   19.0  met, pre-run inside
+  A4   fresh, constant speed: never-blind - baseline, ok1       +31.2    +31.6      +0.0    [-12.5, +10.0]   22.5  NOT MET, pre-run outside
+  B1   final, constant speed: VMC-like - baseline, ok            +6.2        -      +1.7     [-8.7, +13.0]   21.7  met
+  B2   final, constant speed: VMC-like - V1, ok                  -2.1        -     +10.4     [-0.9, +21.7]   22.6  NOT MET
+  B3   fresh, accelerating: never-blind - baseline, ok          +40.9        -     +33.5    [+24.4, +43.3]   18.9  met
+  B4   fresh, constant speed: never-blind - baseline, ok         +4.3        -      +0.0     [-10.4, +8.3]   18.8  met
+  B5   fresh, static: never-blind - baseline, ok                 -4.0        -     +10.4     [+0.0, +22.9]   22.9  NOT MET
+  B6   fresh, accelerating: oracle - never-blind, ok             +4.4        -      -1.2      [-8.5, +6.1]   14.6  met
+  B7   fresh, constant speed: oracle - never-blind, ok           +2.6        -      +4.2    [-10.4, +18.8]   29.2  met
+  B8   fresh, accelerating: never-blind - VMC-like, ok           +7.2        -      -3.7     [-12.8, +5.5]   18.3  NOT MET
+  id   check                                                 observed            90% CI            95% CI  label (margin +-10 pts)
+  C1   fresh, all: oracle - never-blind, ok                      +0.0      [-5.1, +5.1]      [-6.2, +6.2]  equivalent: met
+  A: 2 of 4 met; B: 5 of 8 met; pre-run number inside the CI in 2 of 4; C1: equivalent, met
+  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: none
+
+======================================================================================================================
+Exploratory (not preregistered; asked for after the Phase 4 runs, 2026-12-18): oracle - VMC-like, fresh set, clean grasps
+======================================================================================================================
+  ok, all runs, paired per case (boot_ci 20,000, seed 0; Wilcoxon), as the B checks of Phase 4; no prediction and no verdict.
+  fresh, all: ok oracle 205/272 (75.4%, CI 70-80%), VMC-like 213/272 (78.3%, CI 73-83%)
+      oracle - VMC-like, ok (all runs): -2.9 pts [-10.3, +4.4] (width 14.7), 136 cases; Wilcoxon p zsplit 0.57, pratt 0.52, wilcox 0.4: reported (secondary)
+      no IK goal per arm: oracle 1, VMC-like 0
+  fresh, accelerating, pooled: ok oracle 125/164 (76.2%, CI 69-82%), VMC-like 133/164 (81.1%, CI 74-86%)
+      oracle - VMC-like, ok (all runs): -4.9 pts [-14.6, +4.3] (width 18.9), 82 cases; Wilcoxon p zsplit 0.6, pratt 0.56, wilcox 0.26: reported (secondary)
+      no IK goal per arm: oracle 1, VMC-like 0
+  fresh, constant speed: ok oracle 30/48 (62.5%, CI 48-75%), VMC-like 31/48 (64.6%, CI 50-77%)
+      oracle - VMC-like, ok (all runs): -2.1 pts [-22.9, +18.8] (width 41.7), 24 cases; Wilcoxon p zsplit 0.67, pratt 0.64, wilcox 0.96: reported (secondary)
+      no IK goal per arm: oracle 0, VMC-like 0
+  fresh, static: ok oracle 40/48 (83.3%, CI 70-91%), VMC-like 39/48 (81.2%, CI 68-90%)
+      oracle - VMC-like, ok (all runs): +2.1 pts [-12.5, +18.8] (width 31.2), 24 cases; Wilcoxon p zsplit 0.96, pratt 0.95, wilcox 0.75: reported (secondary)
+      no IK goal per arm: oracle 0, VMC-like 0

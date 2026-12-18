@@ -1094,6 +1094,316 @@ def figure_values(src, par, gr, gs):
     return L
 
 
+# ---------------------------------------------------------------- Phase 4 (results/PREREGISTRATION_phase4.md)
+P4_GROUPS = {"accelerating, pooled": ("rolling", "turntable"), "constant speed": ("constant",), "static": ("static",),
+             "varying speed": ("varying",), "turntable": ("turntable",), "rolling, a > 0.0247": ("rolling",),
+             "rolling low": ("rolling low",), "all": ("static", "varying", "constant", "turntable", "rolling", "rolling low")}
+P4_METHODS = ("baseline", "V1", "VMC-like", "never-blind", "oracle")
+
+
+def p4_runs(src, par, g):
+    """The runs of every method on the final set (74 cases x seeds 3-7) and the fresh set (136 cases x seeds 3-4), with the
+    columns of runs() (growth g, delta 10 mm) and the group g of each run (groups(), per run):
+      final: baseline, V1, never-blind and oracle of final.csv, where the 166 never-blind rows from before the blind-time fix
+             take blind, e_p0 and e_v0 from neverblind_rerun.csv (Phase 2 Exp. 6); VMC-like: the paper cases of vmc.csv and
+             the kinematic cases of phase4.csv (set final-line);
+      fresh: baseline and V1 of fresh.csv, VMC-like of vmc.csv, never-blind and oracle of phase4.csv.
+    Also returns the number of never-blind rows that took the rerun's blind times."""
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    final, fresh, V, N = rd("final/final.csv"), rd("fresh/fresh.csv"), rd("vmc/vmc.csv"), rd("phase4/phase4.csv")
+    nb = rd("neverblind_rerun/neverblind_rerun.csv").set_index(["case", "seed"])
+    old = (final.method == "never-blind") & (final.blind < 0.04)
+    for c in ("blind", "e_p0", "e_v0"):
+        final.loc[old, c] = nb.loc[pd.MultiIndex.from_frame(final.loc[old, ["case", "seed"]]), c].values
+    A = {"final": {m: final[final.method == m] for m in ("baseline", "V1", "never-blind", "oracle")},
+         "fresh": {m: fresh[fresh.method == m] for m in ("baseline", "V1")}}
+    A["final"]["VMC-like"] = pd.concat([V[V.set == "paper"], N[N.set == "final-line"]])
+    A["fresh"]["VMC-like"] = V[V.set == "fresh"]
+    for m in ("never-blind", "oracle"):
+        A["fresh"][m] = N[(N.set == "fresh") & (N.method == m)]
+    out = {s: {} for s in A}
+    for s, d in A.items():
+        for m in P4_METHODS:
+            X = d[m].copy()
+            X["a"] = ([paper_accel(c, sd) for c, sd in zip(X.case, X.seed)] if s == "final"
+                      else X.a.where(~X.case.str.contains(r"_s0\.0_"), 0.0))      # fresh.csv's column a predates the static fix
+            out[s][m] = runs(X.assign(g=groups(X)), g, 10.0, par)
+    return out, int(old.sum())
+
+
+def p4_value(L, name, arms, w, cid, pred, what):
+    """A Phase 4 B check: clean grasps (ok, all runs), the per-case contrast w of the arms; met if the preregistered value
+    pred lies inside the 95% CI (boot_ci). Then the 'no IK goal' rule of compare()."""
+    def est(drop=()):
+        d, nd = contrast(arms, w, "ok", False, drop)
+        b = boot_draws(d.values)
+        return (d, nd, *np.percentile(b, [2.5, 97.5]), b)
+    d, nd, lo, hi, b = est()
+    p = wilcoxon(d.values)
+    v = record(cid, what, "value", pred, None, d.mean(), lo, hi, boot=b)
+    L.append(f"  {name}: {PTS(d.mean())} pts [{PTS(lo)}, {PTS(hi)}] (width {100 * (hi - lo):.1f}), {len(d)} cases"
+             + (f" ({nd} left out: no run in every arm)" if nd else "")
+             + f"; Wilcoxon p zsplit {p['zsplit']:.2g}, pratt {p['pratt']:.2g}, wilcox {p['wilcox']:.2g}; predicted {PTS(pred)}: {v}")
+    k = {a: int(X.ik.sum()) for a, X in arms.items()}
+    s = "      no IK goal per arm: " + ", ".join(f"{a} {n}" for a, n in k.items())
+    if max(k.values()) - min(k.values()) > 2:
+        drop = pd.concat([unit(X[X.ik]) for X in arms.values()]).unique()
+        d2, _, lo2, hi2, _ = est(drop)
+        v2 = "met" if lo2 <= pred <= hi2 else "not met"
+        s += (f"; they differ by more than 2, so again without the {len(drop)} units with one: {PTS(d2.mean())} [{PTS(lo2)}, "
+              f"{PTS(hi2)}], {len(d2)} cases: {v2}")
+        IK_REDO.append(f"{cid} {what}: {v.split(';')[0].split('] ')[-1]} -> without them {v2}")
+    L.append(s)
+
+
+def p4_equiv(X, b, a, drop=()):
+    """b - a in clean grasps per case; 90% CI (percentiles 5 and 95 of the boot_ci draws), 95% CI and the TOST label of
+    Phase 3 C (margin +-10 pts)."""
+    d = contrast(X, {b: 1, a: -1}, "ok", False, drop)[0]
+    l90, h90, l95, h95 = np.percentile(boot_draws(d.values), [5, 95, 2.5, 97.5])
+    lab = "equivalent" if -0.10 < l90 and h90 < 0.10 else "different" if l95 > 0 or h95 < 0 else "inconclusive"
+    return d, l90, h90, l95, h95, lab
+
+
+def phase4(src, par, gr):
+    """The Phase 4 checks (results/PREREGISTRATION_phase4.md): VMC-like on the kinematic cases of the final set and the
+    never-blind camera and the oracle on the fresh set (phase4/phase4.csv), against the existing runs (p4_runs)."""
+    from statsmodels.stats.multitest import multipletests
+    CHECKS.clear()
+    IK_REDO.clear()
+    g = gr["IMM"]
+    A, n_old = p4_runs(src, par, g)
+    sub = lambda s, grp, ms, f=lambda Z: Z: {m: f(A[s][m][A[s][m].g.isin(P4_GROUPS[grp])]) for m in ms}
+    short = lambda grp: P3_SHORT.get(grp, grp)
+    per_arm = lambda Y: "per arm: triggered / runs, median blind [s], median e_trig [mm]: " + "; ".join(
+        f"{m} {int(Z.t.sum())}/{len(Z)}, {Z[Z.t].blind.median():.2f}, {1e3 * Z[Z.t].e_trig.median():.1f}" for m, Z in Y.items())
+    oks = lambda Y: ", ".join(f"{m} {counts(Z)}" for m, Z in Y.items())
+    ncases = lambda X, w, col, trig: len(contrast(X, w, col, trig)[0])
+    prereg = open(f"{src}/PREREGISTRATION_phase4.md").read().replace("−", "-")
+    table = lambda k: {c: float(v) / 100 for c, v in re.findall(rf"^\| ({k}\d) \|[^|]*\|[^|]*\| ([+-]\d+\.\d) \|", prereg, re.M)}
+    pre, pred = table("A"), table("B")
+    assert len(pre) == 4 and len(pred) == 8, "PREREGISTRATION_phase4.md: the tables of A and B were not read"
+
+    L = [head("Phase 4: the runs that complete the design (phase4/phase4.csv), checked against results/PREREGISTRATION_phase4.md "
+              "(log: results/PHASE4_LOG.md)")]
+    say = L.append
+    say(f"  frozen rule as in Phases 2 and 3: model C p_max {par['p_max']:.3f}, sigma {par['sigma']:.3f} mm, delta_perp {par['delta_perp']:.3f} mm; "
+        f"IMM natural-occlusion growth (e0 mm, v mm/s, a mm/s^2, s) {g['e0']:.2f}, {g['v']:.2f}, {g['a']:.2f}, {g['s']:.2f}; delta 10 mm")
+    say("  A met: the conditional prediction (the frozen rule on the runs' blind times, paired per case) lies inside the 95% CI; pre-run")
+    say("  numbers (PREREGISTRATION_phase4.md section 3 A) reported, not judged. B met: the preregistered value (section 3 B, the same")
+    say("  contrast on the other case set) lies inside the 95% CI. C1 met: the 90% CI (percentiles 5 and 95 of the same 20,000 draws) lies")
+    say("  inside (-10, +10) pts (TOST); label as in Phase 3 C. A comparison that keeps fewer than 10 cases is descriptive, not judged.")
+    say("  Paired per case, boot_ci (20,000, seed 0), Wilcoxon zsplit / pratt / wilcox; groups: paper_numbers.groups, per run.")
+    say(f"  final set, 74 cases x seeds 3-7: final.csv (baseline, V1, never-blind, oracle; the {n_old} never-blind rows from before the blind-time")
+    say("  fix take blind, e_p0 and e_v0 from neverblind_rerun.csv); VMC-like: vmc.csv (37 paper cases) + phase4.csv (37 kinematic cases).")
+    say("  fresh set, 136 cases x seeds 3-4: fresh.csv (baseline, V1), vmc.csv (VMC-like), phase4.csv (never-blind, oracle).")
+
+    # ------------------------------------------------------------ the runs
+    say(head("Phase 4: the runs (phase4/phase4.csv) and the identity check (identity_check_phase4/)"))
+    N = pd.read_csv(f"{src}/phase4/phase4.csv")
+    for (s, m), X in N.groupby(["set", "method"], sort=False):
+        say(f"  {s:10s} {m:12s} {X.case.nunique()} cases x seeds {sorted(int(v) for v in X.seed.unique())}: ok {counts(X)}, lifted "
+            f"{int(X.success.sum())}, no IK goal {int(X.error.fillna('').str.contains('no IK goal').sum())}")
+    for f in ("comparison.txt", "phase4_rows.txt"):
+        say(f"  identity check, identity_check_phase4/{f}: " + open(f"{src}/identity_check_phase4/{f}").read().strip().splitlines()[-1])
+
+    # ------------------------------------------------------------ A
+    say(head("Phase 4, A: first attempt (ok1 of triggered runs), the frozen probabilistic rule (A1-A4)"))
+    for cid, s, grp, b, a in (("A1", "final", "constant speed", "VMC-like", "baseline"), ("A2", "final", "constant speed", "VMC-like", "V1"),
+                              ("A3", "fresh", "accelerating, pooled", "never-blind", "baseline"),
+                              ("A4", "fresh", "constant speed", "never-blind", "baseline")):
+        X = sub(s, grp, (b, a))
+        say(f"  {cid} {s}, {grp}: {X[b].case.nunique()} cases; " + per_arm(X))
+        judged = ncases(X, {b: 1, a: -1}, "ok1", True) >= 10
+        compare(L, f"    {cid} {b} - {a}", X, {b: 1, a: -1}, cid=cid if judged else None, kind="value" if judged else None, pre=pre[cid],
+                what=f"{s}, {short(grp)}: {b} - {a}, ok1")
+        if not judged:
+            say("      fewer than 10 cases: descriptive, not judged")
+
+    # ------------------------------------------------------------ B
+    say(head("Phase 4, B: clean grasps (ok, all runs); predicted: the same contrast on the other case set (B1-B8)"))
+    arms_b = {}
+    for cid, s, grp, b, a, o in (("B1", "final", "constant speed", "VMC-like", "baseline", "fresh"),
+                                 ("B2", "final", "constant speed", "VMC-like", "V1", "fresh"),
+                                 ("B3", "fresh", "accelerating, pooled", "never-blind", "baseline", "final"),
+                                 ("B4", "fresh", "constant speed", "never-blind", "baseline", "final"),
+                                 ("B5", "fresh", "static", "never-blind", "baseline", "final"),
+                                 ("B6", "fresh", "accelerating, pooled", "oracle", "never-blind", "final"),
+                                 ("B7", "fresh", "constant speed", "oracle", "never-blind", "final"),
+                                 ("B8", "fresh", "accelerating, pooled", "never-blind", "VMC-like", "final")):
+        X = sub(s, grp, (b, a))
+        what = f"{s}, {short(grp)}: {b} - {a}, ok"
+        arms_b[cid] = (what, X, b, a)
+        ds = contrast(sub(o, grp, (b, a)), {b: 1, a: -1}, "ok", False)[0]
+        los, his = boot_ci(ds.values)
+        say(f"  {cid} {s}, {grp}: ok {oks(X)}; predicted {PTS(pred[cid])} (preregistered; recomputed now from the {o} set: "
+            f"{PTS(ds.mean())} [{PTS(los)}, {PTS(his)}], {len(ds)} cases)")
+        if ncases(X, {b: 1, a: -1}, "ok", False) >= 10:
+            p4_value(L, f"    {cid} {b} - {a}", X, {b: 1, a: -1}, cid, pred[cid], what)
+        else:
+            compare(L, f"    {cid} {b} - {a}", X, {b: 1, a: -1}, kind=None, col="ok", trig=False)
+            say("      fewer than 10 cases: descriptive, not judged")
+
+    # ------------------------------------------------------------ C
+    say(head("Phase 4, C1: oracle - never-blind in clean grasps (ok, all runs), fresh set, all cases: equivalence (TOST, margin +-10 pts)"))
+    EQ = []
+    X = sub("fresh", "all", ("oracle", "never-blind"))
+    d, l90, h90, l95, h95, lab = p4_equiv(X, "oracle", "never-blind")
+    say(f"  C1 fresh, all: {PTS(d.mean())} pts; 90% CI [{PTS(l90)}, {PTS(h90)}], 95% CI [{PTS(l95)}, {PTS(h95)}] (width {100 * (h95 - l95):.1f}), "
+        f"{len(d)} cases; ok {oks(X)}; predicted: equivalent (final set +3.0 [-1.4, +7.6], 74 cases): {lab}, "
+        + ("met" if lab == "equivalent" else "NOT MET"))
+    k = {m: int(Z.ik.sum()) for m, Z in X.items()}
+    line = "      no IK goal per arm: " + ", ".join(f"{m} {n}" for m, n in k.items())
+    if max(k.values()) - min(k.values()) > 2:
+        drop = pd.concat([unit(Z[Z.ik]) for Z in X.values()]).unique()
+        lab2 = p4_equiv(X, "oracle", "never-blind", drop)[-1]
+        line += f"; they differ by more than 2, so again without the {len(drop)} units with one: {lab2}"
+        IK_REDO.append(f"C1: {lab} -> without them {lab2}")
+    say(line)
+    EQ.append(dict(id="C1", what="fresh, all: oracle - never-blind, ok", est=d.mean(), l90=l90, h90=h90, l95=l95, h95=h95, label=lab,
+                   met=lab == "equivalent"))
+
+    # ------------------------------------------------------------ D, final set
+    say(head("Phase 4, reported (not judged), final set: VMC-like on the kinematic cases, all 74 cases, static balls"))
+    line_only = lambda Z: Z[Z.case.str.startswith("line")]
+    for grp, f, note in (("varying speed", lambda Z: Z, "9 cases: descriptive"), ("static", line_only, "the 5 kinematic static cases: descriptive")):
+        Y = sub("final", grp, ("VMC-like", "baseline", "V1"), f)
+        say(f"  final, {grp} ({note}): ok {oks(Y)}; " + per_arm(Y))
+        for other in ("baseline", "V1"):
+            X = {m: Y[m] for m in ("VMC-like", other)}
+            compare(L, f"    VMC-like - {other}, first attempt (triggered)", X, {"VMC-like": 1, other: -1}, kind=None)
+            compare(L, f"    VMC-like - {other}, ok (all runs)", X, {"VMC-like": 1, other: -1}, kind=None, col="ok", trig=False)
+    for grp in ("all", "static"):
+        Y = sub("final", grp, P4_METHODS)
+        say(f"  final, {grp} ({Y['VMC-like'].case.nunique()} cases; half of VMC-like's runs from Phase 3): ok {oks(Y)}")
+        for b, a in (("VMC-like", "baseline"), ("VMC-like", "V1"), ("never-blind", "VMC-like")):
+            compare(L, f"    {b} - {a}, ok (all runs)", {m: Y[m] for m in (b, a)}, {b: 1, a: -1}, kind=None, col="ok", trig=False)
+    say("  TOST labels (margin +-10 pts), VMC-like - V1, ok, as Phase 3 C:")
+    for grp in ("constant speed", "all"):
+        d, l90, h90, l95, h95, lab = p4_equiv(sub("final", grp, ("VMC-like", "V1")), "VMC-like", "V1")
+        say(f"    final, {grp}: {PTS(d.mean())} pts; 90% CI [{PTS(l90)}, {PTS(h90)}], 95% CI [{PTS(l95)}, {PTS(h95)}], {len(d)} cases: {lab}")
+    say("  clean grasps per method and motion (Fig. 3, Table 1 grouping: final.py motions; constant speed and rolling friction each")
+    say("  include 5 static balls), Wilson 95% CI; the ungated cost is unchanged (final.csv, 0 of 370):")
+    for m in P4_METHODS:
+        Z = A["final"][m]
+        say(f"    {m:12s} all {counts(Z)};  " + ";  ".join(f"{name} {int(Z[Z.case.str.match(p)].ok.sum())}/{int(Z.case.str.match(p).sum())}"
+                                                       for name, p in MOTIONS))
+    cls = ["ok", "bump", "other contact", "timeout", "miss", "no IK goal"]
+
+    def classes(s, grp, f=lambda Z: Z):
+        Y = sub(s, grp, P4_METHODS, f)
+        say(f"  {s}, {grp}, {Y['baseline'].case.nunique()} cases, runs per method {len(Y['baseline'])}: outcome classes as in Phase 2 Exp. 3")
+        for m, Z in Y.items():
+            B = Z[outcome(Z) == "bump"]
+            first = (", ".join(f"{st} / {bd} {n}" for (st, bd), n in B.groupby(["touch_state", "touch_body"]).size().items())
+                     if "touch_state" in B and B.touch_state.notna().any() else "not logged" if "touch_state" not in B else "none")
+            say(f"    {m:12s} " + ", ".join(f"{c} {int((outcome(Z) == c).sum())}" for c in cls) + f"; first contact of the bumps: {first}")
+    classes("final", "constant speed")
+    classes("final", "static")
+
+    # ------------------------------------------------------------ D, fresh set
+    say(head("Phase 4, reported (not judged), fresh set: the never-blind camera and the oracle"))
+    Y = sub("fresh", "all", P4_METHODS)
+    say(f"  fresh, all {Y['baseline'].case.nunique()} cases: ok {oks(Y)}")
+    gap = {}
+    for b, a in (("never-blind", "baseline"), ("oracle", "baseline")):
+        X = {m: Y[m] for m in (b, a)}
+        gap[b] = contrast(X, {b: 1, a: -1}, "ok", False)[0].mean()
+        compare(L, f"    {b} - {a}, ok (all runs)", X, {b: 1, a: -1}, kind=None, col="ok", trig=False)
+    fin = {b: contrast(sub("final", "all", (b, "baseline")), {b: 1, "baseline": -1}, "ok", False)[0].mean() for b in ("never-blind", "oracle")}
+    say(f"  share of the baseline-oracle gap the never-blind camera recovers: fresh {PTS(gap['never-blind'])} of {PTS(gap['oracle'])} pts "
+        f"({gap['never-blind'] / gap['oracle']:.2f}); final {PTS(fin['never-blind'])} of {PTS(fin['oracle'])} pts ({fin['never-blind'] / fin['oracle']:.2f})")
+    for grp in ("all", "accelerating, pooled"):
+        for other in ("V1", "VMC-like"):
+            X = sub("fresh", grp, ("never-blind", other))
+            compare(L, f"    {grp}: never-blind - {other}, first attempt (triggered)", X, {"never-blind": 1, other: -1}, kind=None)
+            compare(L, f"    {grp}: never-blind - {other}, ok (all runs)", X, {"never-blind": 1, other: -1}, kind=None, col="ok", trig=False)
+    compare(L, "    static: oracle - never-blind, ok (all runs)", sub("fresh", "static", ("oracle", "never-blind")),
+            {"oracle": 1, "never-blind": -1}, kind=None, col="ok", trig=False)
+    for grp in ("turntable", "rolling, a > 0.0247", "rolling low"):
+        Y = sub("fresh", grp, P4_METHODS)
+        n = Y["baseline"].case.nunique()
+        say(f"  fresh, {grp}: {n} cases" + (" (descriptive)" if n < 10 else "") + f"; ok {oks(Y)}")
+        for b, a in (("never-blind", "baseline"), ("oracle", "never-blind"), ("never-blind", "VMC-like")):
+            compare(L, f"    {b} - {a}, ok (all runs)", {m: Y[m] for m in (b, a)}, {b: 1, a: -1}, kind=None, col="ok", trig=False)
+    say("  clean grasps per method and group, Wilson 95% CI:")
+    for m in P4_METHODS:
+        say(f"    {m:12s} " + ";  ".join(f"{grp} {counts(sub('fresh', grp, (m,))[m])}"
+                                       for grp in ("accelerating, pooled", "constant speed", "static", "rolling low")))
+    classes("fresh", "static")
+
+    # ------------------------------------------------------------ D, both sets
+    say(head("Phase 4, reported: median blind time and e_trig per arm and group; 'no IK goal' runs per arm"))
+    for s, grps in (("final", ("accelerating, pooled", "constant speed", "varying speed", "static", "all")),
+                    ("fresh", ("accelerating, pooled", "constant speed", "static", "all"))):
+        for grp in grps:
+            say(f"  {s}, {grp}: " + per_arm(sub(s, grp, P4_METHODS)) + " (the oracle records no blind time)")
+        say(f"  {s}, no IK goal per arm: " + ", ".join(f"{m} {int(Z.ik.sum())}/{len(Z)}" for m, Z in A[s].items()))
+
+    say(head("Phase 4, reported: logistic GEE odds ratios (clusters = case) for B and C1, next to the case bootstrap"))
+    say("  GEE as in the robustness section (logit, clusters = case, exchangeable, robust covariance, Wald 95% CI), on the runs of the")
+    say("  bootstrap comparison; conclusion: the CI lies above 0 (odds ratio: 1), below it, or contains it (none).")
+    say(f"  {'id':4s} {'comparison':46s} {'bootstrap, pts [95% CI]':>23s} {'cases':>5s}  {'odds ratio [95% CI]':>19s} {'p':>7s}  conclusion")
+    for cid, (what, X, b, a) in {**arms_b, "C1": ("fresh, all: oracle - never-blind, ok", sub("fresh", "all", ("oracle", "never-blind")),
+                                                  "oracle", "never-blind")}.items():
+        d = contrast(X, {b: 1, a: -1}, "ok", False)[0]
+        lo, hi = boot_ci(d.values)
+        sep, r = gee(X, {b: {"arm": 1}, a: {"arm": 0}}, "ok", False)
+        line = f"  {cid:4s} {what:46s} {PTS(d.mean()):>6s} [{PTS(lo)}, {PTS(hi)}] {len(d):5d}  "
+        if sep:
+            say(line + f"not estimable: separation ({', '.join(sep)} ok)")
+            continue
+        o, olo, ohi, pv = r["arm"]
+        cb, cg = ("+" if lo_ > c else "-" if hi_ < c else "none" for lo_, hi_, c in ((lo, hi, 0), (olo, ohi, 1)))
+        say(line + f"{o:6.2f} [{olo:.2f}, {ohi:.2f}] {pv:7.2g}  " + (f"same ({cb})" if cb == cg else f"DIFFERS: bootstrap {cb}, odds ratio {cg}"))
+
+    say(head("Phase 4, reported: Holm-adjusted p over the 12 checks of A and B"))
+    for c in CHECKS:
+        c["p"] = boot_p(c["boot"], c["pred"])
+    q = multipletests([c["p"] for c in CHECKS], method="holm")[1]
+    say("  p: two-sided bootstrap p from the draws of the check's CI, for its predicted value (A: the conditional prediction; B: the")
+    say("  preregistered value). At family-wise 5% a check is not met if its Holm p < 0.05.")
+    say(f"  {'id':4s} {'check':52s} {'null':>7s} {'p':>8s} {'Holm p':>8s}  verdict -> at family-wise 5%")
+    fw = {}
+    for c, h in zip(CHECKS, q):
+        fw[c["id"]] = h >= 0.05
+        say(f"  {c['id']:4s} {c['what']:52s} {PTS(c['pred']):>7s} {c['p']:8.3g} {h:8.3g}  {'met' if c['met'] else 'NOT MET'} -> "
+            f"{'met' if fw[c['id']] else 'NOT MET'}")
+    say(f"  verdicts that change at family-wise 5%: {', '.join(c['id'] for c in CHECKS if c['met'] != fw[c['id']]) or 'none'}")
+
+    # ------------------------------------------------------------ every check
+    say(head("Phase 4: every check (A: conditional prediction, pre-run reported; B: preregistered value; C1: equivalence)"))
+    say(f"  {'id':4s} {'check':52s} {'predicted':>9s} {'pre-run':>8s} {'observed':>9s} {'95% CI':>17s} {'width':>6s}  verdict")
+    for c in CHECKS:
+        pr = "-" if c["pre"] is None else PTS(c["pre"])
+        ci, wd = f"[{PTS(c['lo'])}, {PTS(c['hi'])}]", PTS(c["hi"] - c["lo"]).lstrip("+")
+        say(f"  {c['id']:4s} {c['what']:52s} {PTS(c['pred']):>9s} {pr:>8s} {PTS(c['est']):>9s} {ci:>17s} {wd:>6s}  " + ("met" if c["met"] else "NOT MET")
+            + ("" if c["pre_in"] is None else f", pre-run {'inside' if c['pre_in'] else 'outside'}"))
+    say(f"  {'id':4s} {'check':52s} {'observed':>9s} {'90% CI':>17s} {'95% CI':>17s}  label (margin +-10 pts)")
+    for e in EQ:
+        c90, c95 = (f"[{PTS(e['l' + k])}, {PTS(e['h' + k])}]" for k in ("90", "95"))
+        say(f"  {e['id']:4s} {e['what']:52s} {PTS(e['est']):>9s} {c90:>17s} {c95:>17s}  {e['label']}: " + ("met" if e["met"] else "NOT MET"))
+    n_pre = [c["pre_in"] for c in CHECKS if c["pre_in"] is not None]
+    say(f"  A: {sum(c['met'] for c in CHECKS if c['id'][0] == 'A')} of {sum(c['id'][0] == 'A' for c in CHECKS)} met; "
+        f"B: {sum(c['met'] for c in CHECKS if c['id'][0] == 'B')} of {sum(c['id'][0] == 'B' for c in CHECKS)} met; pre-run number inside the CI "
+        f"in {sum(n_pre)} of {len(n_pre)}; C1: {EQ[0]['label']}, " + ("met" if EQ[0]["met"] else "not met"))
+    say("  'no IK goal': comparisons with two arms more than 2 apart, redone without those units: " + ("; ".join(IK_REDO) or "none"))
+    return L
+
+
+def phase4_explore(src, par, gr):
+    """Exploratory, not preregistered (asked for after the Phase 4 runs, 2026-12-18): oracle - VMC-like on the fresh set,
+    clean grasps, paired per case as the B checks."""
+    A, _ = p4_runs(src, par, gr["IMM"])
+    L = [head("Exploratory (not preregistered; asked for after the Phase 4 runs, 2026-12-18): oracle - VMC-like, fresh set, clean grasps")]
+    L.append("  ok, all runs, paired per case (boot_ci 20,000, seed 0; Wilcoxon), as the B checks of Phase 4; no prediction and no verdict.")
+    for grp in ("all", "accelerating, pooled", "constant speed", "static"):
+        X = {m: A["fresh"][m][A["fresh"][m].g.isin(P4_GROUPS[grp])] for m in ("oracle", "VMC-like")}
+        L.append(f"  fresh, {grp}: ok " + ", ".join(f"{m} {counts(Z)}" for m, Z in X.items()))
+        compare(L, f"    oracle - VMC-like, ok (all runs)", X, {"oracle": 1, "VMC-like": -1}, kind=None, col="ok", trig=False)
+    return L
+
+
 def main(src):
     rd = lambda f: pd.read_csv(f"{src}/{f}")
     final, abl, fresh, rule, sweep, delta, test = (rd(f) for f in (
@@ -1368,7 +1678,8 @@ def main(src):
     say("  '16.3 ms on a 2-core cloud machine' (outline:34): no data (timing.py on that machine would give it)")
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
     return (L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
-            + phase3_explore(src, models["C"], gr) + addendum(src) + figure_values(src, models["C"], gr, gs))
+            + phase3_explore(src, models["C"], gr) + addendum(src) + figure_values(src, models["C"], gr, gs)
+            + phase4(src, models["C"], gr) + phase4_explore(src, models["C"], gr))
 
 
 if __name__ == "__main__":
