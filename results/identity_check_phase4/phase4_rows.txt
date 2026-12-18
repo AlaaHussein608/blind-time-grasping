@@ -1,0 +1,13 @@
+Phase 4 identity check: 3 existing rows rerun with phase4.py's worker (near_threshold.init) and run function
+
+vmc/vmc.csv  method VMC-like  case free_s0.15_x-0.15_y0.5_n1,0  seed 3
+  22 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.37299999999995914 | 0.37299999999995914  e_trig 0.0018701770611137937 | 0.0018701770611137937  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 12.3 | 7.8)
+neverblind_rerun/neverblind_rerun.csv  method never-blind  case line_s0.2_x0.5_y-0.9_n0,1  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.045999999999994934 | 0.045999999999994934  e_trig 0.0005814441772131564 | 0.0005814441772131564  t_grasp 2.879999999999794 | 2.879999999999794   (original | rerun; wall_s 6.3 | 5.8)
+final/final.csv  method oracle  case line_s0.15_x-0.15_y0.5_n1,0  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind nan | nan  e_trig 0.0 | 0.0  t_grasp 1.9199999999998993 | 1.9199999999998993   (original | rerun; wall_s 8.9 | 5.2)
+
+3 of 3 rows identical in every compared column

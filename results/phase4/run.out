@@ -1,0 +1,76 @@
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+identity check: 5 existing rows rerun with every new option at its default
+
+rule/rule.csv  config V1 IMM  case turn_c0.45,0_r0.25_s0.1_a90_1  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.4459999999999509 | 0.4459999999999509  e_trig 0.005160142203814825 | 0.005160142203814825  t_grasp 1.6799999999999258 | 1.6799999999999258   (original | rerun; wall_s 8.8 | 12.3)
+rule/rule.csv  config baseline CV  case free_s0.02_x-0.15_y0.5_n1,0  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 1.3399999999998635 | 1.3399999999998635  e_trig 0.008349260172868694 | 0.008349260172868694  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 12.3 | 12.2)
+delta/delta.csv  kf cv, h 0.06  case free_s0.08_x-0.15_y0.5_n1,0  seed 3
+  18 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.8729999999999041 | 0.8729999999999041  e_trig 0.012082226054431676 | 0.012082226054431676  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 8.4 | 11.9)
+sweep/sweep.csv  kf imm, h 0.1  case free_s0.08_x-0.15_y0.5_n1,0  seed 3
+  18 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 1.0129999999998887 | 1.0129999999998887  e_trig 0.015300350289518452 | 0.015300350289518452  t_grasp 2.27999999999986 | 2.27999999999986   (original | rerun; wall_s 7.9 | 11.6)
+fresh/fresh.csv  method V1, a 0.0  case line_s0.0_x0.624_y0.241_n1.0,0.0  seed 3
+  18 columns compared: all identical
+  ok 0 | 0  success 1 | 1  retries 0 | 0  blind 0.6859999999999247 | 0.6859999999999247  e_trig 0.0008543463207734841 | 0.0008543463207734841  t_grasp 2.4199999999998445 | 2.4199999999998445   (original | rerun; wall_s 13.4 | 13.5)
+
+5 of 5 rows identical in every compared column
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+Phase 4 identity check: 3 existing rows rerun with phase4.py's worker (near_threshold.init) and run function
+
+vmc/vmc.csv  method VMC-like  case free_s0.15_x-0.15_y0.5_n1,0  seed 3
+  22 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.37299999999995914 | 0.37299999999995914  e_trig 0.0018701770611137937 | 0.0018701770611137937  t_grasp 2.2399999999998643 | 2.2399999999998643   (original | rerun; wall_s 12.3 | 7.8)
+neverblind_rerun/neverblind_rerun.csv  method never-blind  case line_s0.2_x0.5_y-0.9_n0,1  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind 0.045999999999994934 | 0.045999999999994934  e_trig 0.0005814441772131564 | 0.0005814441772131564  t_grasp 2.879999999999794 | 2.879999999999794   (original | rerun; wall_s 6.3 | 5.8)
+final/final.csv  method oracle  case line_s0.15_x-0.15_y0.5_n1,0  seed 3
+  17 columns compared: all identical
+  ok 1 | 1  success 1 | 1  retries 0 | 0  blind nan | nan  e_trig 0.0 | 0.0  t_grasp 1.9199999999998993 | 1.9199999999998993   (original | rerun; wall_s 8.9 | 5.2)
+
+3 of 3 rows identical in every compared column
+VMC-like parameters: {'w_vis': 62.739276022935975, 'vmc_gamma': 1.7481278151973658, 'zeta': 0.49692676337964764, 'd_s': 0.006022547162926984, 'dd_i': 0.2066946803247869}
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+worker numba threads: 1
+worker numba threads: 1
+final-line VMC-like seed 3: ok 1/1, first attempt 1
+fresh never-blind seed 3: ok 1/1, first attempt 1
+fresh oracle seed 3: ok 0/1, first attempt 0
+VMC-like parameters: {'w_vis': 62.739276022935975, 'vmc_gamma': 1.7481278151973658, 'zeta': 0.49692676337964764, 'd_s': 0.006022547162926984, 'dd_i': 0.2066946803247869}
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+/home/alaa/.local/lib/python3.10/site-packages/numba/np/ufunc/parallel.py:373: NumbaWarning: [1mThe TBB threading layer requires TBB version 2021 update 6 or later i.e., TBB_INTERFACE_VERSION >= 12060. Found TBB_INTERFACE_VERSION = 12050. The TBB threading layer is disabled.[0m
+  warnings.warn(problem)
+final-line VMC-like seed 3: ok 31/37, first attempt 31
+final-line VMC-like seed 4: ok 31/37, first attempt 31
+final-line VMC-like seed 5: ok 33/37, first attempt 33
+final-line VMC-like seed 6: ok 28/37, first attempt 28
+final-line VMC-like seed 7: ok 33/37, first attempt 33
+fresh never-blind seed 3: ok 104/136, first attempt 104
+fresh never-blind seed 4: ok 101/136, first attempt 101
+fresh oracle seed 3: ok 103/136, first attempt 103
+fresh oracle seed 4: ok 102/136, first attempt 102
