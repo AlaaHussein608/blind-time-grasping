@@ -180,7 +180,8 @@ python3 blind_fig.py ../results/tuning_test/test.csv ../figures/blind_time      
 The paper figures are 3.5 or 7.16 in wide with all text at 8.5 pt, so the text stays at 8 pt or more when LaTeX scales
 them to the template's column (85.29 mm) or text width (177.53 mm). They plot only the result CSVs and numbers of
 `paper_numbers.py`; `python3 paper_figs.py --help` lists the data of each one. Every value they plot is printed in
-`results/paper_numbers.txt`: the values that no other section prints are in its last section, "Figure values".
+`results/paper_numbers.txt`: the values that no other section prints are in its "Figure values" sections. Fig. 3,
+redrawn with the Phase 4 runs on 2026-12-18, is in the last one, "Figure values after Phase 4".
 `paper_fig1` renders one simulated run
 (MuJoCo; `figures/paper_fig1` was rendered with `MUJOCO_GL=glfw`, the default is EGL) and plots no number.
 

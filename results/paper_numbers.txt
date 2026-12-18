@@ -1258,3 +1258,65 @@ Exploratory (not preregistered; asked for after the Phase 4 runs, 2026-12-18): o
   fresh, static: ok oracle 40/48 (83.3%, CI 70-91%), VMC-like 39/48 (81.2%, CI 68-90%)
       oracle - VMC-like, ok (all runs): +2.1 pts [-12.5, +18.8] (width 31.2), 24 cases; Wilcoxon p zsplit 0.96, pratt 0.95, wilcox 0.75: reported (secondary)
       no IK goal per arm: oracle 0, VMC-like 0
+
+======================================================================================================================
+Figure values after Phase 4 (added 2026-12-18): Fig. 3 redrawn with the Phase 4 runs (paper_figs.py, fig3_p4_rates)
+======================================================================================================================
+  These values replace the Fig. 3 lines of 'Figure values (added 2026-12-16)' above. Clean grasps (ok, all runs), Wilson 95% CI.
+  (a) final set, 74 cases x seeds 3-7, per motion (final.py motions: constant speed and rolling friction each include 5 static
+  balls): final.csv per method; VMC-like: vmc.csv (rolling-friction and turntable cases, Phase 3) + phase4.csv (constant- and
+  varying-speed cases, Phase 4)
+    constant speed: 28 cases, 140 runs
+    constant speed       baseline     122/140   87.1%  [80.6,  91.7]
+    constant speed       V1           109/140   77.9%  [70.3,  83.9]
+    constant speed       VMC-like     122/140   87.1%  [80.6,  91.7]
+    constant speed       ungated        0/140    0.0%  [ 0.0,   2.7]
+    constant speed       never-blind  126/140   90.0%  [83.9,  93.9]
+    constant speed       oracle       130/140   92.9%  [87.4,  96.1]
+    varying speed: 9 cases, 45 runs
+    varying speed        baseline      37/ 45   82.2%  [68.7,  90.7]
+    varying speed        V1            37/ 45   82.2%  [68.7,  90.7]
+    varying speed        VMC-like      34/ 45   75.6%  [61.3,  85.8]
+    varying speed        ungated        0/ 45    0.0%  [ 0.0,   7.9]
+    varying speed        never-blind   45/ 45  100.0%  [92.1, 100.0]
+    varying speed        oracle        44/ 45   97.8%  [88.4,  99.6]
+    rolling friction: 28 cases, 140 runs
+    rolling friction     baseline      85/140   60.7%  [52.4,  68.4]
+    rolling friction     V1            96/140   68.6%  [60.5,  75.7]
+    rolling friction     VMC-like     103/140   73.6%  [65.7,  80.2]
+    rolling friction     ungated        0/140    0.0%  [ 0.0,   2.7]
+    rolling friction     never-blind  117/140   83.6%  [76.6,  88.8]
+    rolling friction     oracle       128/140   91.4%  [85.6,  95.0]
+    turntable: 9 cases, 45 runs
+    turntable            baseline       5/ 45   11.1%  [ 4.8,  23.5]
+    turntable            V1            29/ 45   64.4%  [49.8,  76.8]
+    turntable            VMC-like      39/ 45   86.7%  [73.8,  93.7]
+    turntable            ungated        0/ 45    0.0%  [ 0.0,   7.9]
+    turntable            never-blind   37/ 45   82.2%  [68.7,  90.7]
+    turntable            oracle        34/ 45   75.6%  [61.3,  85.8]
+  (b) fresh set, 136 cases x seeds 3-4, per Phase 4 group (per run, as the Phase 4 checks): fresh.csv (baseline, V1), vmc.csv
+  (VMC-like), phase4.csv (never-blind, oracle); the ungated cost did not run on the fresh set
+    accelerating, pooled: 82 cases, 164 runs
+    accelerating, pooled baseline      72/164   43.9%  [36.5,  51.6]
+    accelerating, pooled V1           114/164   69.5%  [62.1,  76.0]
+    accelerating, pooled VMC-like     133/164   81.1%  [74.4,  86.4]
+    accelerating, pooled never-blind  127/164   77.4%  [70.5,  83.2]
+    accelerating, pooled oracle       125/164   76.2%  [69.2,  82.1]
+    constant speed: 24 cases, 48 runs
+    constant speed       baseline      28/ 48   58.3%  [44.3,  71.2]
+    constant speed       V1            32/ 48   66.7%  [52.5,  78.3]
+    constant speed       VMC-like      31/ 48   64.6%  [50.4,  76.6]
+    constant speed       never-blind   28/ 48   58.3%  [44.3,  71.2]
+    constant speed       oracle        30/ 48   62.5%  [48.4,  74.8]
+    static: 24 cases, 48 runs
+    static               baseline      35/ 48   72.9%  [59.0,  83.4]
+    static               V1            27/ 48   56.2%  [42.3,  69.3]
+    static               VMC-like      39/ 48   81.2%  [68.1,  89.8]
+    static               never-blind   40/ 48   83.3%  [70.4,  91.3]
+    static               oracle        40/ 48   83.3%  [70.4,  91.3]
+    rolling low: 6 cases, 12 runs
+    rolling low          baseline      10/ 12   83.3%  [55.2,  95.3]
+    rolling low          V1             8/ 12   66.7%  [39.1,  86.2]
+    rolling low          VMC-like      10/ 12   83.3%  [55.2,  95.3]
+    rolling low          never-blind   10/ 12   83.3%  [55.2,  95.3]
+    rolling low          oracle        10/ 12   83.3%  [55.2,  95.3]

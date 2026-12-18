@@ -12,8 +12,9 @@ IEEE Access: 3.5 or 7.16 in wide, all text 8.5 pt (still >= 8 pt when scaled to 
 colours, no titles. The numbers are computed with the functions of paper_numbers.py or read from results/paper_numbers.txt:
   paper_fig1    the scene and the overhead camera frame at the grasp trigger: one simulated run (MuJoCo), no numbers
   paper_fig2    the three line-of-sight costs: a sketch and their weight vs the distance to the ball (fast_mppi.py, tuning_vmc/)
-  paper_fig3    clean grasps per motion: baseline, V1, VMC-like (paper set: it ran on the rolling and turntable cases only),
-                ungated, never-blind, oracle; Wilson 95% CIs (final.csv, vmc.csv)
+  paper_fig3    clean grasps, Wilson 95% CIs: (a) final set per motion: baseline, V1, VMC-like (Phase 3 + Phase 4 runs), ungated,
+                never-blind, oracle; (b) fresh set per Phase 4 group: baseline, V1, VMC-like, never-blind, oracle
+                (final.csv, fresh.csv, vmc.csv, phase4.csv; redrawn after Phase 4, 2026-12-18)
   paper_fig4    blind_rule of rule_fig.py with the success model C in panel b (rule.csv; model C fitted as in paper_numbers.py)
   paper_fig5    Phase 2 Exp. 1: first-attempt success vs finger tolerance, observed and predicted (delta_matched.csv; 10 mm:
                 sweep.csv at the heights and seeds of Exp. 1); model C calibration by error bin (delta.csv, fresh.csv, vmc.csv)
@@ -350,26 +351,31 @@ def paper_fig2(src, out):
 
 
 def paper_fig3(src, out):
-    R = PN.fig3_rates(src)                                        # (motion, arm): ok, runs, Wilson 95% CI, as paper_numbers.txt
-    B = pd.read_csv(f"{src}/final/final.csv").query("method == 'baseline'")
-    fig, ax = plt.subplots(figsize=(7.16, 2.6), layout="constrained")
+    """Redrawn after Phase 4 (2026-12-18): (a) the final set per motion, where VMC-like now has all four motions (Phase 3
+    and Phase 4 runs); (b) the fresh set per Phase 4 group, with the never-blind camera and the oracle of Phase 4."""
+    R, NC = PN.fig3_p4_rates(src)                                 # (set, group, arm): ok, runs, Wilson 95% CI, as paper_numbers.txt
+    fig, axs = plt.subplots(2, 1, figsize=(7.16, 4.9), layout="constrained")
     w = 0.135
-    for i, (name, pat) in enumerate(PN.MOTIONS):
-        for j, (m, _) in enumerate(PN.FIG3_ARMS):
-            x = i + (j - 2.5) * w
-            if (name, m) not in R:
-                ax.text(x, 2, "not run", rotation=90, ha="center", va="bottom", color=INK2)
-                continue
-            k, n, lo, hi = R[name, m]
-            ax.bar(x, 100 * k / n, w * 0.88, color=C[m], edgecolor=INK, lw=0.4)
-            ax.plot([x, x], [100 * lo, 100 * hi], color=INK, lw=0.8)
-            if k == 0:
-                ax.text(x, 100 * hi + 1.5, "0", ha="center", va="bottom")
-    ax.set_xticks(range(4), [f"{name}\n{B[B.case.str.match(p)].case.nunique()} cases, {B.case.str.match(p).sum()} runs" for name, p in PN.MOTIONS])
-    ax.set(xlim=(-0.5, 3.5), ylim=(0, 105), yticks=range(0, 101, 20), ylabel="clean grasps [%]")
-    ax.legend(handles=[Patch(fc=C[m], ec=INK, lw=0.4, label=m) for m, _ in PN.FIG3_ARMS], ncol=6, loc="lower center",
-              bbox_to_anchor=(0.5, 1.0))
-    grid(ax)
+    fresh_label = {"accelerating, pooled": "accelerating", "constant speed": "constant speed", "static": "static",
+                   "rolling low": "rolling friction,\n$0 < a \\leq 0.0247$ m/s$^2$"}
+    panels = (("final", [n for n, _ in PN.MOTIONS], [m for m, _ in PN.FIG3_ARMS], "(a) final set: 74 cases, seeds 3–7"),
+              ("fresh", list(PN.P4_FIG3_GROUPS), list(PN.P4_METHODS), "(b) fresh set: 136 cases, seeds 3–4"))
+    for ax, (s, grps, arms, title) in zip(axs, panels):
+        for i, grp in enumerate(grps):
+            for j, m in enumerate(arms):
+                x = i + (j - (len(arms) - 1) / 2) * w
+                k, n, lo, hi = R[s, grp, m]
+                ax.bar(x, 100 * k / n, w * 0.88, color=C[m], edgecolor=INK, lw=0.4)
+                ax.plot([x, x], [100 * lo, 100 * hi], color=INK, lw=0.8)
+                if k == 0:
+                    ax.text(x, 100 * hi + 1.5, "0", ha="center", va="bottom")
+        ax.set_xticks(range(len(grps)), [f"{fresh_label.get(g, g) if s == 'fresh' else g}\n{NC[s, g]} cases, "
+                                         f"{R[s, g, 'baseline'][1]} runs" for g in grps])
+        ax.set(xlim=(-0.5, len(grps) - 0.5), ylim=(0, 105), yticks=range(0, 101, 20), ylabel="clean grasps [%]")
+        tag(ax, title)
+        grid(ax)
+    fig.legend(handles=[Patch(fc=C[m], ec=INK, lw=0.4, label=m) for m, _ in PN.FIG3_ARMS], ncol=6, loc="outside upper center",
+               frameon=False)
     save(fig, out, "paper_fig3")
 
 

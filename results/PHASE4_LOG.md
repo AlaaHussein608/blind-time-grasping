@@ -32,3 +32,7 @@ None so far.
   - At family-wise 5% (Holm), B2, B5 and B8 become met; A2 and A4 stay not met.
   - Exploratory, not preregistered (asked for after the runs): oracle − VMC-like on the fresh set, clean grasps, paired
     per case, in `phase4_explore()`.
+- 2026-12-18 Fig. 3 redrawn with the Phase 4 runs, at the authors' request: (a) VMC-like on all four motions of the final
+  set, (b) a fresh-set panel with the never-blind camera and the oracle. `fig3_p4_rates()` and `figure_values_p4()` in
+  `paper_numbers.py` print its values in a new last section, lines 1261-1322 of `paper_numbers.txt`; lines 1-1260 are
+  identical (`cmp`). The other figures are unchanged (md5).

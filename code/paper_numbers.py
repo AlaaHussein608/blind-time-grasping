@@ -20,6 +20,8 @@ comparisons, and Holm-adjusted p-values of the Phase 2 primary checks. The Phase
 baseline checked against results/PREREGISTRATION_phase3.md. Two exploratory analyses of the Phase 3 test runs, not
 preregistered, follow it. Then an addendum (fresh-set rates) and the values plotted in the paper figures that no earlier
 section prints; paper_figs.py plots them from the same functions (fig3_rates, fig4_bins, sweep_at_exp1, vmc_effect_rows).
+The Phase 4 sections follow (results/PREREGISTRATION_phase4.md), then the exploratory oracle - VMC-like comparison, and
+last the values of Fig. 3 as redrawn with the Phase 4 runs (fig3_p4_rates); paper_figs.py plots Fig. 3 from it.
 """
 import os
 import re
@@ -1404,6 +1406,64 @@ def phase4_explore(src, par, gr):
     return L
 
 
+P4_FIG3_GROUPS = ("accelerating, pooled", "constant speed", "static", "rolling low")
+
+
+def fig3_p4_rates(src):
+    """Fig. 3 as redrawn after Phase 4 (2026-12-18): clean grasps (ok, all runs) with the Wilson 95% CI.
+      (a) final set, per motion (MOTIONS) and arm (FIG3_ARMS), as fig3_rates, except that VMC-like is the paper cases of
+          vmc.csv (Phase 3) and the kinematic cases of phase4.csv (set final-line), so that it has all four motions;
+      (b) fresh set, per Phase 4 group (P4_GROUPS, per run, as phase4()) and arm (P4_METHODS): fresh.csv (baseline, V1),
+          vmc.csv (VMC-like), phase4.csv (never-blind, oracle).
+    Returns {(set, group, arm): (ok, runs, lo, hi)} and {(set, group): cases}."""
+    rd = lambda f: pd.read_csv(f"{src}/{f}")
+    final, fresh, V, N = rd("final/final.csv"), rd("fresh/fresh.csv"), rd("vmc/vmc.csv"), rd("phase4/phase4.csv")
+    rate = lambda g: (int(g.ok.sum()), len(g)) + wilson(int(g.ok.sum()), len(g))
+    R, NC = {}, {}
+    vmc_final = pd.concat([V[V.set == "paper"], N[N.set == "final-line"]])
+    for name, pat in MOTIONS:
+        for arm, m in FIG3_ARMS:
+            X = vmc_final if m is None else final[final.method == m]
+            R["final", name, arm] = rate(X[X.case.str.match(pat)])
+        NC["final", name] = final[(final.method == "baseline") & final.case.str.match(pat)].case.nunique()
+    F = {"baseline": fresh[fresh.method == "baseline"], "V1": fresh[fresh.method == "V1"], "VMC-like": V[V.set == "fresh"],
+         "never-blind": N[(N.set == "fresh") & (N.method == "never-blind")], "oracle": N[(N.set == "fresh") & (N.method == "oracle")]}
+    for arm in P4_METHODS:
+        X = F[arm].assign(a=F[arm].a.where(~F[arm].case.str.contains(r"_s0\.0_"), 0.0))   # as p4_runs: column a predates the static fix
+        X = X.assign(g=groups(X))
+        for grp in P4_FIG3_GROUPS:
+            Z = X[X.g.isin(P4_GROUPS[grp])]
+            R["fresh", grp, arm] = rate(Z)
+            if arm == "baseline":
+                NC["fresh", grp] = Z.case.nunique()
+    return R, NC
+
+
+def figure_values_p4(src):
+    """Added 2026-12-18, after the Phase 4 analysis: the values of Fig. 3 as redrawn with the Phase 4 runs (fig3_p4_rates).
+    They replace the Fig. 3 lines of figure_values(); the lines before this section are unchanged."""
+    R, NC = fig3_p4_rates(src)
+    L = [head("Figure values after Phase 4 (added 2026-12-18): Fig. 3 redrawn with the Phase 4 runs (paper_figs.py, fig3_p4_rates)")]
+    say = L.append
+    say("  These values replace the Fig. 3 lines of 'Figure values (added 2026-12-16)' above. Clean grasps (ok, all runs), Wilson 95% CI.")
+    say("  (a) final set, 74 cases x seeds 3-7, per motion (final.py motions: constant speed and rolling friction each include 5 static")
+    say("  balls): final.csv per method; VMC-like: vmc.csv (rolling-friction and turntable cases, Phase 3) + phase4.csv (constant- and")
+    say("  varying-speed cases, Phase 4)")
+    row = lambda s, grp, arm: (lambda k, n, lo, hi: f"    {grp:20s} {arm:12s} {k:3d}/{n:3d}  {100 * k / n:5.1f}%  "
+                                                     f"[{100 * lo:4.1f}, {100 * hi:5.1f}]")(*R[s, grp, arm])
+    for name, _ in MOTIONS:
+        say(f"    {name}: {NC['final', name]} cases, {R['final', name, 'baseline'][1]} runs")
+        for arm, _ in FIG3_ARMS:
+            say(row("final", name, arm))
+    say("  (b) fresh set, 136 cases x seeds 3-4, per Phase 4 group (per run, as the Phase 4 checks): fresh.csv (baseline, V1), vmc.csv")
+    say("  (VMC-like), phase4.csv (never-blind, oracle); the ungated cost did not run on the fresh set")
+    for grp in P4_FIG3_GROUPS:
+        say(f"    {grp}: {NC['fresh', grp]} cases, {R['fresh', grp, 'baseline'][1]} runs")
+        for arm in P4_METHODS:
+            say(row("fresh", grp, arm))
+    return L
+
+
 def main(src):
     rd = lambda f: pd.read_csv(f"{src}/{f}")
     final, abl, fresh, rule, sweep, delta, test = (rd(f) for f in (
@@ -1679,7 +1739,7 @@ def main(src):
     say("  'faster approaches' (outline:60, Table 3): only the 75-trial MPPI retune is in the package")
     return (L + phase2(src, models["C"], gr, gs) + robustness(src, models["C"], gr) + phase3(src, models["C"], gr)
             + phase3_explore(src, models["C"], gr) + addendum(src) + figure_values(src, models["C"], gr, gs)
-            + phase4(src, models["C"], gr) + phase4_explore(src, models["C"], gr))
+            + phase4(src, models["C"], gr) + phase4_explore(src, models["C"], gr) + figure_values_p4(src))
 
 
 if __name__ == "__main__":
