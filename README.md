@@ -1,5 +1,7 @@
 # Grasping a moving ball through the blind phase: code and data
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25362388.svg)](https://doi.org/10.5281/zenodo.25362388)
+
 Code and result data for the paper *Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study
 of Self-Occlusion*. A Franka Panda in MuJoCo grasps a moving ball seen by one fixed overhead camera; during
 the final approach the hand hides the ball (the blind phase). Every number and figure in the paper can be rebuilt
@@ -274,11 +276,13 @@ If you use this code or data, please cite the paper and the archived release of 
 - A. Hussein and H. Saad, "Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of
   Self-Occlusion," [TODO: journal, year, and DOI once published].
 - A. Hussein and H. Saad, *Grasping Moving Objects with One Fixed Camera: A Preregistered Simulation Study of
-  Self-Occlusion* (code and data), Zenodo, [TODO: year and DOI of the release].
+  Self-Occlusion* (code and data), version v1.0.0, Zenodo, 2026,
+  doi: [10.5281/zenodo.25362388](https://doi.org/10.5281/zenodo.25362388).
 
 Authors: Alaa Hussein (ORCID [0009-0009-6016-1002](https://orcid.org/0009-0009-6016-1002)) and Haidar Saad (ORCID
 [0009-0009-1438-5056](https://orcid.org/0009-0009-1438-5056)), Manara University, Lattakia, Syria. The metadata of
-the archived release are in `.zenodo.json`.
+the archived release are in `.zenodo.json`. The DOI refers to version v1.0.0 (commit 85ede3e), the version that
+the paper cites.
 
 ## License
 
